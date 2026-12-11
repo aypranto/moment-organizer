@@ -1,10 +1,10 @@
-; Moment Organizer 1.4 - NSIS installer (built on Linux with makensis)
+; Moment Organizer 1.6 - NSIS installer (built on Linux with makensis)
 ; Installs to Program Files\Moment Organizer, Start Menu + Desktop shortcuts,
 ; Add/Remove Programs entry, uninstaller, optional launch after install.
 !include "MUI2.nsh"
 
 !define APPNAME "Moment Organizer"
-!define VERSION "1.4"
+!define VERSION "1.6"
 !define AUTHOR "Abu Yousuf Pranto"
 
 Name "${APPNAME} ${VERSION}"
@@ -12,13 +12,13 @@ OutFile "MomentOrganizer-Setup.exe"
 InstallDir "$PROGRAMFILES64\Moment Organizer"
 RequestExecutionLevel admin
 
-VIProductVersion "1.4.0.0"
+VIProductVersion "1.6.0.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "${AUTHOR}"
 VIAddVersionKey "LegalCopyright" "Copyright (C) 2026 ${AUTHOR}"
 VIAddVersionKey "FileDescription" "Moment Organizer - Sort photos and videos by the moment they were taken"
-VIAddVersionKey "FileVersion" "1.4.0.0"
-VIAddVersionKey "ProductVersion" "1.4.0.0"
+VIAddVersionKey "FileVersion" "1.6.0.0"
+VIAddVersionKey "ProductVersion" "1.6.0.0"
 VIAddVersionKey "Author" "${AUTHOR}"
 BrandingText "Moment Organizer - by ${AUTHOR}"
 
@@ -44,11 +44,11 @@ Section "Install"
   CreateDirectory "$SMPROGRAMS\Moment Organizer"
   CreateShortcut "$SMPROGRAMS\Moment Organizer\Moment Organizer.lnk" "$INSTDIR\MomentOrganizer.exe"
   CreateShortcut "$DESKTOP\Moment Organizer.lnk" "$INSTDIR\MomentOrganizer.exe"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "DisplayName" "Moment Organizer 1.4"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "DisplayName" "Moment Organizer 1.6"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "UninstallString" "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "DisplayIcon" "$INSTDIR\MomentOrganizer.exe"
   WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "Publisher" "${AUTHOR}"
-  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "DisplayVersion" "1.4"
+  WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "DisplayVersion" "1.6"
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "NoModify" 1
   WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Moment Organizer" "NoRepair" 1
 SectionEnd
