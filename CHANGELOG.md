@@ -3,6 +3,37 @@
 All notable changes to Moment Organizer are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.7] — 2026-12-11
+
+### Added
+
+- **Windows Vista / 7 / 8 / 8.1 support (64-bit only).** The app already
+  only used Vista-era APIs — the newest thing it calls is
+  `IFileOpenDialog` (Vista+), and every imported function is
+  Vista-era, verified from the import table. The manifest now declares
+  the Vista supportedOS GUID as well as 7/8/8.1/10, and the API surface
+  is pinned with `_WIN32_WINNT`/`WINVER` 0x0600 (Vista). The installer
+  now refuses 32-bit Windows with a clear message, because the .exe is
+  64-bit only (PE32+ x86-64).
+- Tested under Wine in Windows 7, Vista and 8 modes (2026-12-11): CLI
+  batch test **14/14 copied, 0 errors** in all three modes, including
+  the Unicode file `cafe_фото_照片.jpg` with its exact name; GUI under
+  Win7 mode: FIND FILES found 14 (11 with EXIF, 3 without), About shows
+  "Moment Organizer v1.7" with the kindness message and the full
+  disclaimer, no garbled characters.
+
+### Changed
+
+- The Win10-only PerMonitorV2 DPI element was removed from the manifest
+  (system-DPI-aware only now). Trade-off: on Win10/11 multi-monitor
+  setups the window may be slightly less crisp when dragged between
+  monitors with different DPI. File size and sorting performance are
+  unchanged (exe 216 KB, same as v1.6).
+- Windows XP is **not** supported: it has no `IFileOpenDialog` and no
+  Segoe UI/Consolas fonts. No real Windows Vista/7/8 PC was available
+  here, so real old-Windows testing (folder picker, theme rendering,
+  running the installer) is still untested.
+
 ## [1.6] — 2026-12-11
 
 ### Fixed
