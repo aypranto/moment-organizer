@@ -20,6 +20,16 @@ no internet needed.
 >
 > - Abu Yousuf Pranto
 
+## Disclaimer
+
+This software is provided "AS IS" under the MIT licence, with no warranty
+of any kind. The author, Abu Yousuf Pranto, is not liable for any loss or
+damage, including lost or deleted photos or videos.
+
+MOVE deletes the original files from the source after copying. Always
+back up your files first, and test COPY on a small folder before using
+MOVE on your only copy. Use this app at your own risk.
+
 ## Download
 
 Get the latest release from
