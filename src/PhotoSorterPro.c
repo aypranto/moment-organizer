@@ -1,10 +1,20 @@
-/* Moment Organizer 1.6  -  by Abu Yousuf Pranto.
+/* Moment Organizer 1.7  -  by Abu Yousuf Pranto.
    Sorts photos & videos into dated folders by EXIF Date Taken.
    Layout: a classic photo-organizer flow, only with a modern UI:
    Source -> Destination -> Folder Structure -> Duplicate handling
    -> No-EXIF handling -> File Types -> Camera filter -> FIND FILES
    -> file list (With / Without EXIF) -> COPY / MOVE + progress + log.
    Native Win32, single .exe, no install, no internet, no licence.
+   v1.7: Windows Vista/7/8/8.1 support. The import table was already
+   Vista-era only (IFileOpenDialog is the floor - Vista+; Segoe UI and
+   Consolas ship with Vista+; no Win8/10-only API is called anywhere),
+   so the changes are: manifest now declares the Vista supportedOS GUID
+   and drops the Win10-only PerMonitorV2 DPI element (system-DPI-aware
+   only - on Win10/11 multi-monitor setups the window may be slightly
+   less crisp when dragged between monitors of different DPI), and the
+   API surface is pinned with _WIN32_WINNT/WINVER 0x0600 (Vista).
+   64-bit only: the .exe is PE32+ x86-64 and the installer now refuses
+   32-bit Windows with a clear message.
    v1.6: scan detects filenames damaged by the system locale (e.g. Wine
    on Linux under a non-UTF-8 locale strips the high bit off non-ASCII
    bytes, so the name arrives with control characters and CopyFileW can
@@ -32,6 +42,10 @@
    Build (on Windows, MinGW): same commands. */
 #define UNICODE
 #define _UNICODE
+/* Pin the API surface to Windows Vista (0x0600) so no Win7/8/10-only
+   API can creep in through the MinGW headers. */
+#define _WIN32_WINNT 0x0600
+#define WINVER 0x0600
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <windowsx.h>
@@ -96,7 +110,7 @@
 #define WM_APP_WORKDONE (WM_APP+2)
 
 #define APP_NAME        L"Moment Organizer"
-#define APP_VERSION     L"1.6"
+#define APP_VERSION     L"1.7"
 #define APP_AUTHOR      L"Abu Yousuf Pranto"
 #define REG_KEY         L"Software\\Moment Organizer"
 
@@ -1335,7 +1349,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         else if(id==ID_ABOUT){
             wchar_t about[2000];
             swprintf(about,1999,
-                L"Moment Organizer v1.6\n"
+                L"Moment Organizer v1.7\n"
                 L"Sort photos and videos by the moment they were taken.\n\n"
                 L"by Abu Yousuf Pranto\n\n"
                 L"Fast, offline, no install. Sorts by EXIF Date Taken,\n"
@@ -1385,7 +1399,7 @@ static void CliPrint(const wchar_t *s){
 }
 static void CliUsage(void){
     CliPrint(
-        L"Moment Organizer v1.6  -  by Abu Yousuf Pranto\r\n"
+        L"Moment Organizer v1.7  -  by Abu Yousuf Pranto\r\n"
         L"Usage (headless batch mode):\r\n"
         L"  MomentOrganizer.exe /copy /source:\"C:\\Photos\" /dest:\"D:\\Sorted\"\r\n"
         L"  MomentOrganizer.exe /move /source:\"C:\\Photos\" /dest:\"D:\\Sorted\" /structure:0 /subfolders:yes\r\n"
@@ -1469,7 +1483,7 @@ static int RunCli(int argc, wchar_t **argv){
         wchar_t lp[1200]; swprintf(lp,1199,L"%ls\\MomentOrganizer-log.txt",g_opt.dst);
         g_hCliLog=CreateFileW(lp,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
     }
-    LogMsg(L"Moment Organizer v1.6  -  by Abu Yousuf Pranto  -  batch mode (%ls)", isMove?L"MOVE":L"COPY");
+    LogMsg(L"Moment Organizer v1.7  -  by Abu Yousuf Pranto  -  batch mode (%ls)", isMove?L"MOVE":L"COPY");
     LogMsg(L"Source: \"%ls\"   Destination: \"%ls\"   Structure: %ls   Subfolders: %ls",
         g_opt.src, g_opt.dst, STRUCT_NAMES[g_opt.structure], g_opt.subfolders?L"yes":L"no");
     DWORD t0=GetTickCount();
@@ -1657,7 +1671,7 @@ int WINAPI WinMain(HINSTANCE hInst,HINSTANCE hPrev,LPSTR cmd,int show){
     SendMessageW(g_hStatusPath,WM_SETFONT,(WPARAM)g_fontMono,1);
     g_hLog=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL,0,0,0,0,g_hwnd,(HMENU)(INT_PTR)ID_LOG,hInst,0);
     SendMessageW(g_hLog,WM_SETFONT,(WPARAM)g_font,1);
-    g_hFooter=mk_label(0,0,0,0,L"Moment Organizer v1.6  -  by Abu Yousuf Pranto");
+    g_hFooter=mk_label(0,0,0,0,L"Moment Organizer v1.7  -  by Abu Yousuf Pranto");
     /* default folders */
     wchar_t docs[1024]; SHGetFolderPathW(NULL,CSIDL_MYPICTURES,NULL,0,docs);
     SetWindowTextW(g_hSrc,docs);
