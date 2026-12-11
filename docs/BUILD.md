@@ -14,7 +14,8 @@ toolchain is installed).
 - **Icon:** the green folder logo. The `.ico` / `.png` are binary and are
   not stored in this repository; see [ASSETS.md](ASSETS.md). Without the
   icon files, `windres` will fail — either add them first, or temporarily
-  comment out the `ICON` line in `MomentOrganizer.rc`.
+  comment out the `ICON` line in `MomentOrganizer.rc`. The manifest file
+  `MomentOrganizer.manifest` *is* in the repository.
 
 ## Build the .exe
 
@@ -23,7 +24,16 @@ From the repository root:
 ```text
 x86_64-w64-mingw32-windres MomentOrganizer.rc -O coff -o MomentOrganizer.res
 x86_64-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer.exe src/PhotoSorterPro.c MomentOrganizer.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+x86_64-w64-mingw32-strip MomentOrganizer.exe
 ```
+
+The `strip` step removes the debug symbols from the release exe (v1.6:
+215 KB instead of 877 KB). Do not skip it — shipping a debug build
+makes the file bigger and gives heuristic antivirus engines more to
+chew on. The `.rc` file embeds the application manifest
+(`MomentOrganizer.manifest`, resource type 24) and the version info;
+`windres` needs both `MomentOrganizer.ico` and
+`MomentOrganizer.manifest` next to it.
 
 Check the result:
 
@@ -65,8 +75,10 @@ There is no automated test suite yet. The manual checks used for v1.4:
 
 ```text
 src/PhotoSorterPro.c        # the whole app (Win32 GUI + CLI + EXIF parser)
-MomentOrganizer.rc          # icon + version info resources
+MomentOrganizer.rc          # icon + manifest + version info resources
+MomentOrganizer.manifest    # application manifest (asInvoker, Win 10/11, DPI aware)
 MomentOrganizer-Setup.nsi   # NSIS installer script
-docs/                       # build, signing and asset docs
+docs/                       # build, signing, assets and false-positive docs
+CONTRIBUTORS.md             # the people who built this
 .github/workflows/          # CI / signing templates
 ```
