@@ -47,8 +47,16 @@ notes before running a download.
 > (see [docs/SIGNPATH.md](docs/SIGNPATH.md)), so Windows may show
 > "Windows protected your PC". Click **More info → Run anyway**.
 > The installer and exe metadata do list "Abu Yousuf Pranto" as the author.
+>
+> **Antivirus false positives:** the v1.4 installer was flagged 5/68 on
+> VirusTotal by heuristic / ML engines (CrowdStrike Falcon, Huorong,
+> SecureAge, Trapmine, Tamiza) while 63/68 engines said Undetected. This
+> is a known false positive on new unsigned installers — the app makes
+> no network connections and the source is public in this repo. Details,
+> v1.6 hashes, and ready-to-send dispute drafts for all 5 vendors:
+> [docs/VIRUSTOTAL-FALSE-POSITIVE.md](docs/VIRUSTOTAL-FALSE-POSITIVE.md).
 
-## Features (v1.4)
+## Features (v1.6)
 
 - **Sort by the moment taken** — EXIF Date Taken for JPG/PNG/TIFF/RAW,
   MP4/MOV creation time for videos.
@@ -74,6 +82,10 @@ notes before running a download.
 - **Modern folder picker** — the standard Windows dialog (Quick Access,
   OneDrive, network drives, paste a path).
 - **UTF-8 filenames** — non-English file and folder names work end to end.
+  v1.6: a filename damaged by the system locale before the app sees it
+  (control characters — impossible in a real Windows filename) is now
+  skipped with a clear message instead of a cryptic error 123. On real
+  Windows, Unicode names copy and move with their exact names.
 - **Light / Dark theme** — one click, remembered between runs.
 - **Responsive window** — looks right at small, medium, large and
   maximised sizes; the file list, log and fields stretch with the window.
@@ -128,6 +140,7 @@ See [docs/BUILD.md](docs/BUILD.md). Short version — cross-compile on Linux:
 ```text
 x86_64-w64-mingw32-windres MomentOrganizer.rc -O coff -o MomentOrganizer.res
 x86_64-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer.exe src/PhotoSorterPro.c MomentOrganizer.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+x86_64-w64-mingw32-strip MomentOrganizer.exe
 makensis MomentOrganizer-Setup.nsi
 ```
 
@@ -135,7 +148,7 @@ The app icon is a green folder logo (photo + play button). The icon files
 are binary and are not stored in this repository — see
 [docs/ASSETS.md](docs/ASSETS.md) for how the `.ico` is made from the logo.
 
-## Known limits (v1.4)
+## Known limits (v1.6)
 
 - HEIC EXIF dates are not parsed yet — HEIC/HEIF files are listed and
   sorted, but fall back to the file date.
