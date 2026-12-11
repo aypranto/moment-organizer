@@ -1,11 +1,22 @@
-/* Moment Organizer 1.4  -  by Abu Yousuf Pranto.
+/* Moment Organizer 1.6  -  by Abu Yousuf Pranto.
    Sorts photos & videos into dated folders by EXIF Date Taken.
-   Layout: a classic photo-organizer flow, with a modern UI:
+   Layout: a classic photo-organizer flow, only with a modern UI:
    Source -> Destination -> Folder Structure -> Duplicate handling
    -> No-EXIF handling -> File Types -> Camera filter -> FIND FILES
    -> file list (With / Without EXIF) -> COPY / MOVE + progress + log.
    Native Win32, single .exe, no install, no internet, no licence.
-   v1.4: design/responsive rework to match the approved preview (tokens,
+   v1.6: scan detects filenames damaged by the system locale (e.g. Wine
+   on Linux under a non-UTF-8 locale strips the high bit off non-ASCII
+   bytes, so the name arrives with control characters and CopyFileW can
+   only fail with ERROR_INVALID_NAME 123) and skips them with a clear
+   message instead of a cryptic copy error. Under a UTF-8 locale - and
+   on real Windows, where names always arrive intact - Unicode names
+   like a file with Cyrillic and Chinese characters in its name copy
+   with their exact name. The file
+   pipeline itself was already wide (W) APIs end to end; nothing about
+   it needed changing.
+   v1.5: About dialog shows the liability disclaimer; v1.4: design/responsive
+   rework to match the approved preview (tokens,
    spacing, cards, responsive reflow, 56px COPY/MOVE, flat borders,
    40px list rows, installer icon); v1.3: Unicode (W) file handling end
    to end, modern IFileDialog folder
@@ -85,7 +96,7 @@
 #define WM_APP_WORKDONE (WM_APP+2)
 
 #define APP_NAME        L"Moment Organizer"
-#define APP_VERSION     L"1.4"
+#define APP_VERSION     L"1.6"
 #define APP_AUTHOR      L"Abu Yousuf Pranto"
 #define REG_KEY         L"Software\\Moment Organizer"
 
@@ -210,6 +221,9 @@ typedef struct {
 static FileItem *g_items = NULL;
 static int g_count = 0, g_cap = 0, g_nextId = 1;
 static int g_withCount = 0, g_withoutCount = 0;
+/* Files whose names arrived damaged (contain control characters, which a
+   real Windows filename can never have) - skipped at scan time, see scan_dir. */
+static int g_damagedSkipped = 0;
 /* virtual-list view: displayed row -> index into g_items */
 static int *g_viewIdx = NULL;
 static int g_viewCount = 0, g_viewCap = 0;
@@ -477,6 +491,26 @@ static void scan_dir(const wchar_t*dir,int recursive){
     do{
         if(g_cancel) break;
         if(!wcscmp(fd.cFileName,L".")||!wcscmp(fd.cFileName,L"..")) continue;
+        /* A real Windows filename can never contain control characters
+           (U+0000-U+001F). If one shows up here, the name was damaged by
+           the environment before the app ever saw it - e.g. Wine on Linux
+           running under a non-UTF-8 locale (LC_CTYPE=POSIX) strips the
+           high bit off every non-ASCII byte, so a Cyrillic/Chinese
+           filename arrives with control characters in it. The
+           true name is already lost at that point, so CopyFileW could
+           only fail with ERROR_INVALID_NAME (123). Skip the file with a
+           clear message instead of a cryptic copy error. On real Windows
+           this never triggers: FindFirstFileW always returns the true
+           UTF-16 name and the file copies normally. */
+        int damaged=0; for(wchar_t *q=fd.cFileName;*q;q++) if(*q<0x20){ damaged=1; break; }
+        if(damaged){
+            g_damagedSkipped++;
+            wchar_t disp[260]; int di=0;
+            for(wchar_t *q=fd.cFileName;*q&&di<259;q++) disp[di++]=(*q<0x20)?L'?':*q;
+            disp[di]=0;
+            LogMsg(L"SKIP: \"%ls\" - filename contains invalid characters; the name was damaged by the system locale before the app saw it (on Linux/Wine, run with LC_ALL=C.UTF-8).", disp);
+            continue;
+        }
         wchar_t full[1100]; swprintf(full,1099,L"%ls\\%ls",dir,fd.cFileName);
         if(fd.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY){ if(recursive) scan_dir(full,recursive); }
         else if(ext_enabled(full)){ add_item(full); }
@@ -484,7 +518,7 @@ static void scan_dir(const wchar_t*dir,int recursive){
     FindClose(h);
 }
 static void ScanCore(void){
-    g_count=0; g_withCount=0; g_withoutCount=0; g_nextId=1;
+    g_count=0; g_withCount=0; g_withoutCount=0; g_nextId=1; g_damagedSkipped=0;
     InterlockedExchange(&g_progDone,0);
     scan_dir(g_opt.src, g_opt.subfolders);
 }
@@ -1299,14 +1333,21 @@ static LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         else if(id==ID_CANCEL){ InterlockedExchange(&g_cancel,1); SetWindowTextW(g_hWorkLabel,L"Cancelling... please wait."); EnableWindow(g_hCancel,FALSE); }
         else if(id==ID_EXPORT) ExportCSV();
         else if(id==ID_ABOUT){
-            wchar_t about[1200];
-            swprintf(about,1199,
-                L"Moment Organizer v1.4\n"
+            wchar_t about[2000];
+            swprintf(about,1999,
+                L"Moment Organizer v1.6\n"
                 L"Sort photos and videos by the moment they were taken.\n\n"
                 L"by Abu Yousuf Pranto\n\n"
                 L"Fast, offline, no install. Sorts by EXIF Date Taken,\n"
                 L"with video date support, duplicate handling and\n"
-                L"a headless command-line mode for batch jobs.\n\n%ls",
+                L"a headless command-line mode for batch jobs.\n\n%ls\n\n"
+                L"Disclaimer: This software is provided AS IS, with no\n"
+                L"warranty of any kind. The author is not liable for any\n"
+                L"loss or damage, including lost or deleted photos or\n"
+                L"videos. MOVE deletes the original files from the source\n"
+                L"after copying. Always back up your files first, and test\n"
+                L"COPY on a small folder before using MOVE. Use at your\n"
+                L"own risk.",
                 KINDNESS_MSG);
             MessageBoxW(hwnd,about,APP_NAME, MB_ICONINFORMATION|MB_OK);
         }
@@ -1344,7 +1385,7 @@ static void CliPrint(const wchar_t *s){
 }
 static void CliUsage(void){
     CliPrint(
-        L"Moment Organizer v1.4  -  by Abu Yousuf Pranto\r\n"
+        L"Moment Organizer v1.6  -  by Abu Yousuf Pranto\r\n"
         L"Usage (headless batch mode):\r\n"
         L"  MomentOrganizer.exe /copy /source:\"C:\\Photos\" /dest:\"D:\\Sorted\"\r\n"
         L"  MomentOrganizer.exe /move /source:\"C:\\Photos\" /dest:\"D:\\Sorted\" /structure:0 /subfolders:yes\r\n"
@@ -1428,12 +1469,13 @@ static int RunCli(int argc, wchar_t **argv){
         wchar_t lp[1200]; swprintf(lp,1199,L"%ls\\MomentOrganizer-log.txt",g_opt.dst);
         g_hCliLog=CreateFileW(lp,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
     }
-    LogMsg(L"Moment Organizer v1.4  -  by Abu Yousuf Pranto  -  batch mode (%ls)", isMove?L"MOVE":L"COPY");
+    LogMsg(L"Moment Organizer v1.6  -  by Abu Yousuf Pranto  -  batch mode (%ls)", isMove?L"MOVE":L"COPY");
     LogMsg(L"Source: \"%ls\"   Destination: \"%ls\"   Structure: %ls   Subfolders: %ls",
         g_opt.src, g_opt.dst, STRUCT_NAMES[g_opt.structure], g_opt.subfolders?L"yes":L"no");
     DWORD t0=GetTickCount();
     ScanCore();
     LogMsg(L"Scan complete: %d file(s), %d with EXIF date, %d without.",g_count,g_withCount,g_withoutCount);
+    if(g_damagedSkipped>0) LogMsg(L"Note: %d file(s) skipped - damaged filenames (see above).", g_damagedSkipped);
     if(g_count==0){ LogMsg(L"Nothing to do."); if(g_hCliLog!=INVALID_HANDLE_VALUE) CloseHandle(g_hCliLog); return 0; }
     g_workStart=t0;
     ProcessCore(isMove);
@@ -1615,7 +1657,7 @@ int WINAPI WinMain(HINSTANCE hInst,HINSTANCE hPrev,LPSTR cmd,int show){
     SendMessageW(g_hStatusPath,WM_SETFONT,(WPARAM)g_fontMono,1);
     g_hLog=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL,0,0,0,0,g_hwnd,(HMENU)(INT_PTR)ID_LOG,hInst,0);
     SendMessageW(g_hLog,WM_SETFONT,(WPARAM)g_font,1);
-    g_hFooter=mk_label(0,0,0,0,L"Moment Organizer v1.4  -  by Abu Yousuf Pranto");
+    g_hFooter=mk_label(0,0,0,0,L"Moment Organizer v1.6  -  by Abu Yousuf Pranto");
     /* default folders */
     wchar_t docs[1024]; SHGetFolderPathW(NULL,CSIDL_MYPICTURES,NULL,0,docs);
     SetWindowTextW(g_hSrc,docs);
