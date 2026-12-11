@@ -1,0 +1,70 @@
+# Changelog
+
+All notable changes to Moment Organizer are documented here.
+The format is based on [Keep a Changelog](https://keepachangelog.com/).
+
+## [1.4] — 2026-12-11
+
+### Changed
+
+- Design reworked to match the approved UI preview (light `#f9f9f9` /
+  white cards / ink `#1b1b1b` / accent `#0067c0`, Segoe UI, rounded cards,
+  14px section gaps, equal-width COPY/MOVE buttons).
+- Responsive layout for small (1000×700), medium (1280×860), large
+  (1600×1000) and maximised windows, with a vertical scrollbar when the
+  content is taller than the window.
+- Installer icon fixed — `MomentOrganizer-Setup.exe` now shows the green
+  folder logo in Windows Explorer instead of the default NSIS icon.
+- "Use month as name" checkbox below Folder Structure replaces the old
+  Month format dropdown. Checked (default): January, February…
+  Unchecked: 01, 02, 03… Applies to all structures, the live preview,
+  scan results, COPY/MOVE and batch mode (`/monthname:yes|no`).
+- COPY subtext is now "KEEP ORIGINAL FILES" and MOVE subtext is
+  "DELETE ORIGINAL FILES FROM SOURCE AFTER COPYING" — all uppercase,
+  perfect grammar.
+- The separate "Month as Name" folder structure was removed (7 structures
+  now); its job is the checkbox.
+
+## [1.3] — 2026-12-10
+
+### Added
+
+- Renamed to **Moment Organizer** (sorts photos and videos, not photos
+  only). Green folder logo as the app icon everywhere.
+- All image and video formats (incl. RAW, HEIC/HEIF, WEBP, AVIF).
+- UTF-8 / Unicode filenames end to end.
+- Modern Windows folder picker (IFileDialog).
+- Sortable scan report, double-click to open, CSV export.
+- Command-line / batch mode (headless).
+- User-defined No-EXIF folder.
+- Loader with progress %, counts, elapsed/ETA and Cancel on a background
+  thread; virtual list view.
+
+### Fixed
+
+- Garbled non-ASCII characters in the UI (ASCII-only strings).
+- Camera column no longer duplicates the make ("Canon EOS R6").
+
+## [1.2] — 2026-12-10
+
+### Added
+
+- Real NSIS installer (Program Files, Start Menu/Desktop shortcuts,
+  Add/Remove Programs, uninstaller).
+- Light/Dark theme toggle, remembered in the registry.
+- Year-only and Year/Month-only folder structures; month format
+  January vs 01; From–To date range filter.
+
+## [1.1] — 2026-12-10
+
+### Fixed
+
+- Mojibake in button and label text (replaced non-ASCII UI strings).
+
+## [1.0] — 2026-12-10
+
+### Added
+
+- First release: native Win32 .exe, EXIF Date Taken sorting into
+  Year/Month/Date folders, COPY/MOVE, duplicate rename, file-date
+  fallback for files without EXIF.
