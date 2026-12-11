@@ -40,7 +40,8 @@ Get the latest release from
   and registers an uninstaller in Add/Remove Programs.
 - **`MomentOrganizer.exe`** — portable, just double-click. No install.
 
-Requires Windows 10 / 11 (64-bit). Verify the SHA256 hashes in the release
+Requires Windows Vista / 7 / 8 / 8.1 / 10 / 11 (64-bit). Windows XP and
+32-bit Windows are not supported. Verify the SHA256 hashes in the release
 notes before running a download.
 
 > **SmartScreen:** the binaries are unsigned until code signing is set up
@@ -56,7 +57,21 @@ notes before running a download.
 > v1.6 hashes, and ready-to-send dispute drafts for all 5 vendors:
 > [docs/VIRUSTOTAL-FALSE-POSITIVE.md](docs/VIRUSTOTAL-FALSE-POSITIVE.md).
 
-## Features (v1.6)
+## Features (v1.7)
+
+- **Windows Vista / 7 / 8 / 8.1 support** — 64-bit only. The app only
+  uses Vista-era APIs (the newest thing it calls is `IFileOpenDialog`,
+  which is Vista+), so the manifest now declares the Vista supportedOS
+  GUID and the Win10-only PerMonitorV2 DPI element was removed
+  (system-DPI-aware only — on Win10/11 the window may be slightly less
+  crisp when dragged between monitors with different DPI). The API
+  surface is pinned with `_WIN32_WINNT`/`WINVER` 0x0600 (Vista). The
+  installer refuses 32-bit Windows with a clear message. Tested under
+  Wine in Windows 7, Vista and 8 modes: CLI batch test 14/14 copied,
+  0 errors, including the Unicode file `cafe_фото_照片.jpg` with its
+  exact name; GUI under Win7 mode found 14 files. No real Windows
+  Vista/7/8 PC was available to test on — real old-Windows testing is
+  still untested, and Windows XP is not supported (no `IFileOpenDialog`).
 
 - **Sort by the moment taken** — EXIF Date Taken for JPG/PNG/TIFF/RAW,
   MP4/MOV creation time for videos.
@@ -148,13 +163,13 @@ The app icon is a green folder logo (photo + play button). The icon files
 are binary and are not stored in this repository — see
 [docs/ASSETS.md](docs/ASSETS.md) for how the `.ico` is made from the logo.
 
-## Known limits (v1.6)
+## Known limits (v1.7)
 
 - HEIC EXIF dates are not parsed yet — HEIC/HEIF files are listed and
   sorted, but fall back to the file date.
 - Full GUI click-through and the installer have been tested under Wine,
-  not yet on a real Windows 10/11 PC. Please test COPY on a small folder
-  first.
+  not yet on a real Windows PC (including real Windows Vista/7/8).
+  Please test COPY on a small folder first.
 - Date-picker fields stay white in dark theme (a Win32 limitation,
   cosmetic only).
 - Camera filter is a single-select dropdown, not multi-select.
