@@ -1,4 +1,4 @@
-/* Moment Organizer 1.6 - resources: app icon + version info */
+/* Moment Organizer 1.7 - resources: app icon + version info */
 #include <windows.h>
 
 1 ICON "MomentOrganizer.ico"
@@ -6,8 +6,8 @@
 1 24 "MomentOrganizer.manifest"
 
 1 VERSIONINFO
-FILEVERSION 1,6,0,0
-PRODUCTVERSION 1,6,0,0
+FILEVERSION 1,7,0,0
+PRODUCTVERSION 1,7,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -20,12 +20,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName", "Abu Yousuf Pranto"
             VALUE "FileDescription", "Moment Organizer - Sort photos and videos by the moment they were taken"
-            VALUE "FileVersion", "1.6.0.0"
+            VALUE "FileVersion", "1.7.0.0"
             VALUE "InternalName", "MomentOrganizer"
             VALUE "LegalCopyright", "Copyright (C) 2026 Abu Yousuf Pranto"
             VALUE "OriginalFilename", "MomentOrganizer.exe"
             VALUE "ProductName", "Moment Organizer"
-            VALUE "ProductVersion", "1.6.0.0"
+            VALUE "ProductVersion", "1.7.0.0"
             VALUE "Author", "Abu Yousuf Pranto"
         END
     END
