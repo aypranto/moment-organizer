@@ -3,6 +3,44 @@
 All notable changes to Moment Organizer are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.6] — 2026-12-11
+
+### Fixed
+
+- Unicode filenames: the v1.5 batch test copied 13 of 14 files —
+  `cafe_фото_照片.jpg` failed with Windows error 123
+  (ERROR_INVALID_NAME). The name is damaged by Wine before the app
+  ever sees it when Wine runs under a POSIX/C locale (non-ASCII UTF-8
+  bytes lose their high bit, leaving illegal control characters). The
+  app's file pipeline was already wide (W) APIs end to end — proved by
+  the unmodified v1.5 exe copying 14/14 under `LC_ALL=C.UTF-8`. v1.6
+  detects filenames containing control characters (impossible in a
+  real Windows filename), skips the file, and logs a clear message
+  instead of a cryptic error 123. Tested: UTF-8 locale 14/14 copied,
+  0 errors, exact name in `2024/January/15/`; POSIX locale 13 copied,
+  0 errors, 1 skipped with the clear message; MOVE under UTF-8 locale
+  14/14 moved, 0 errors.
+
+### Changed
+
+- Cleaner, more transparent build to reduce antivirus false positives
+  (the v1.4 installer was flagged 5/68 on VirusTotal by heuristic/ML
+  engines — see `docs/VIRUSTOTAL-FALSE-POSITIVE.md`): the exe now has
+  a proper application manifest (asInvoker, Windows 10/11
+  compatibility, PerMonitorV2 DPI awareness, Common Controls v6), and
+  the release exe is stripped of debug symbols (215 KB, was 877 KB).
+  No code changed for this; no network code, no packing, nothing
+  hidden.
+
+## [1.5] — 2026-12-11
+
+### Changed
+
+- About dialog now shows the liability disclaimer (software provided AS
+  IS, no warranty, author not liable for lost or deleted files; MOVE
+  deletes originals after copying; back up first and test COPY on a
+  small folder before using MOVE). Everything else unchanged from v1.4.
+
 ## [1.4] — 2026-12-11
 
 ### Changed
