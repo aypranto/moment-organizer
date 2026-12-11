@@ -1,0 +1,32 @@
+# Binaries and build outputs
+*.exe
+*.dll
+*.obj
+*.res
+*.lib
+*.exp
+*.pdb
+*.ilk
+build/
+out/
+dist/
+
+# NSIS installer outputs
+MomentOrganizer-Setup.exe
+
+# Test outputs
+test-output/
+*.log
+!test-*.md
+
+# Editor / OS files
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Local sync / scratch
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
