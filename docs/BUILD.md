@@ -76,9 +76,8 @@ There is no automated test suite yet. The manual checks used for v1.4:
 ```text
 src/PhotoSorterPro.c        # the whole app (Win32 GUI + CLI + EXIF parser)
 MomentOrganizer.rc          # icon + manifest + version info resources
-MomentOrganizer.manifest    # application manifest (asInvoker, Win 10/11, DPI aware)
-MomentOrganizer-Setup.nsi   # NSIS installer script
+MomentOrganizer.manifest    # application manifest (asInvoker, Vista/7/8/8.1/10/11, system-DPI aware)
+MomentOrganizer-Setup.nsi   # NSIS installer script (64-bit only; refuses 32-bit Windows)
 docs/                       # build, signing, assets and false-positive docs
-CONTRIBUTORS.md             # the people who built this
 .github/workflows/          # CI / signing templates
 ```
