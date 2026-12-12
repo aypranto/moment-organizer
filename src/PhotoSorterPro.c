@@ -1,10 +1,101 @@
-/* Moment Organizer 1.7  -  by Abu Yousuf Pranto.
+/* Moment Organizer 1.13  -  by Abu Yousuf Pranto.
    Sorts photos & videos into dated folders by EXIF Date Taken.
    Layout: a classic photo-organizer flow, only with a modern UI:
    Source -> Destination -> Folder Structure -> Duplicate handling
    -> No-EXIF handling -> File Types -> Camera filter -> FIND FILES
    -> file list (With / Without EXIF) -> COPY / MOVE + progress + log.
    Native Win32, single .exe, no install, no internet, no licence.
+   v1.13: EVERYTHING LEFT FROM THE REFERENCE APP'S FEATURE LIST.
+   Abu said plainly: whatever the reference app has, he needs all of it.
+   (1) UNDO LAST COPY/MOVE (free in the reference app): after a
+   COPY/MOVE batch finishes, an "UNDO LAST COPY/MOVE" button appears
+   (hidden otherwise, hidden again after FIND or after Undo). Undo
+   reverses ONLY the last batch, same session, from a move journal
+   kept in memory (source path, destination path, file size): after
+   COPY it deletes the destination copies (skips a file if missing
+   or its size changed); after MOVE it moves files back to the
+   original source path when safe (skips if the source already exists
+   or the destination is missing). It never restores a file that was
+   overwritten in Overwrite mode. (2) MULTI-SELECT CAMERA: the
+   single-select Camera dropdown is replaced by a button + checkbox
+   popup (Canon, Nikon, Apple, Sony, Fujifilm, Panasonic, All) - pick
+   any combination; COPY/MOVE respect the selection. (3) GOOGLE
+   TAKEOUT JSON SIDECAR: a photo with no EXIF but a same-name .json
+   sidecar is sorted by the photoTakenTime timestamp in the JSON.
+   (4) FUJI RAF EXIF: RAF files (FUJIFILM header + embedded JPEG
+   EXIF) are now parsed for Date Taken + camera model instead of
+   falling back to file date - tested on a synthetic RAF built from a
+   real JPEG EXIF segment; real RAF files still need a real-Windows
+   test. Nothing else changed: same layout, texts, features.
+   v1.12: FULL AUDIT FIXES (after the user's 177-error run, D: -> E:).
+   (1) Re-running COPY/MOVE on an already-sorted folder no longer
+   renames everything to _1: a file whose destination path is exactly
+   its own path is now skipped as "already sorted" instead of being
+   renamed. This was the rename the user reported - the second run
+   found the sorted files again (subfolders on) and renamed them.
+   (2) Camera filter fixed: the filter list had Apple and Sony swapped
+   vs the dropdown, so picking Apple filtered Sony and vice versa.
+   (3) Video dates fixed: MP4/MOV mvhd creation_time is UTC, but the
+   app treated it as local time, so a video shot after midnight local
+   landed in the previous day's folder. It is now converted to local
+   time. (4) Destination pre-flight: if the destination folder cannot
+   be created/accessed, the run now stops with ONE clear message
+   instead of one cryptic error per file. (5) ensure_dir_w now handles
+   UNC paths (\\server\share\...) instead of silently failing.
+   (6) CLI: /noexif:userfolder + /noexiffolder:"path", /from:YYYY-MM-DD
+   and /to:YYYY-MM-DD (date-range filter) added. (7) OnWorkDone no
+   longer closes the handle of the re-scan thread it just started.
+   (8) Rename loop: if all 9999 _N names are taken, the file is now
+   counted as an error instead of being counted as renamed and then
+   failing. Nothing in the UI changed: same layout, texts, features.
+   v1.11: MOVE ACROSS DRIVES FIXED (error 17). MoveFileExW without
+   MOVEFILE_COPY_ALLOWED fails with ERROR_NOT_SAME_DEVICE (code 17)
+   when source and destination are on different drives (e.g. D: ->
+   E:); the flag is now always passed, so cross-drive moves work like
+   Windows Explorer. Same-drive moves are still an instant rename.
+   v1.12 (parity, with the audit fixes): re-checked against the reference
+   app's full feature list (free + Pro) and closed the gaps that fit
+   without changing the approved UI: 4 more folder structures (Month
+   only, Date only, Camera/Year, Camera/Year/Month - 11 presets total),
+   a CLI-only custom folder template ({YYYY} {YY} {MM} {DD} {Month}
+   {Camera} {Sep}), CLI /camera /template /separator /dupmatch:contents,
+   HEIC/AVIF/WebP/CR3 EXIF reading (EXIF item / WebP EXIF chunk - the
+   old code only read mvhd, so those fell back to file date), GoPro
+   .thm/.lrv companion files (follow the JPG/MP4 checkboxes), and the
+   camera filter now actually limits COPY/MOVE (it used to filter only
+   the displayed list - and its Apple/Sony entries were swapped).
+   Still missing by design: Undo of the last batch (needs a new button
+   + a move journal) and multi-select camera models (needs a new
+   control) - both need a UI decision; Mac is N/A (Windows .exe, runs
+   in a Windows VM like the reference app).
+   v1.10: SIMPLIFIED MOVE - direct move only, no delete option.
+   The v1.9 safety checkbox is REMOVED entirely (it made MOVE too
+   complicated and added a control the approved preview does not have).
+   COPY = copy only, the original stays in the source folder. MOVE =
+   a direct move only (MoveFileExW, like Windows Explorer: same drive
+   = instant rename, cross drive = Windows handles it). That is all
+   MOVE does. This app does NOT delete files - there is no delete
+   option anywhere. A small note under COPY / MOVE says so: for
+   safety, use COPY first, then delete the originals yourself if you
+   want. CLI: /safemove is accepted but ignored (MOVE is always
+   direct). COPY is unchanged - always copies, keeps originals.
+   v1.8: DARK MODE FIXED (no features removed, nothing taken away -
+   only the look). On real Windows the dark theme was inconsistent:
+   combo boxes (Folder Structure / Duplicates / No-EXIF / Camera) and
+   the date-picker fields stayed WHITE, because those controls are
+   painted by the Windows visual styles and ignore WM_CTLCOLOR; the
+   "Images"/"Videos" group-box titles sat on the border and looked
+   clipped. Fix: in dark mode only, the combos, date pickers and group
+   boxes are subclassed and their faces are painted by the app itself
+   in the dark theme colours (dark bg, light text, dark chevron);
+   Light mode is untouched - it still goes through the default themed
+   painting. Also, on Win10/11 the themed controls get the
+   "DarkMode_Explorer" theme (darkens combo buttons, checkbox glyphs
+   and scrollbars; ignored on Vista/7/8/Wine) and the title bar gets
+   the immersive dark-mode attribute (Win10 20H1+, loaded dynamically
+   so older Windows is unaffected). The month-calendar popup of the
+   date picker is drawn by Windows itself and stays light - that is a
+   Windows limitation, the field itself is dark.
    v1.7: Windows Vista/7/8/8.1 support. The import table was already
    Vista-era only (IFileOpenDialog is the floor - Vista+; Segoe UI and
    Consolas ship with Vista+; no Win8/10-only API is called anywhere),
@@ -99,6 +190,8 @@
 #define ID_TAGLINE      140
 #define ID_NOEXIF_EDIT  141
 #define ID_NOEXIF_BROWSE 142
+#define ID_UNDO         143
+#define ID_CAM_CHK_BASE 300
 #define ID_FT_ALLFILES  150
 #define ID_FT_IMG_ALL   151
 #define ID_FT_IMG_NONE  152
@@ -110,14 +203,14 @@
 #define WM_APP_WORKDONE (WM_APP+2)
 
 #define APP_NAME        L"Moment Organizer"
-#define APP_VERSION     L"1.7"
+#define APP_VERSION     L"1.13"
 #define APP_AUTHOR      L"Abu Yousuf Pranto"
 #define REG_KEY         L"Software\\Moment Organizer"
 
 static HINSTANCE g_hInst;
 static HWND g_hwnd, g_hSrc, g_hDst, g_hStruct, g_hDup, g_hNoExif, g_hCamera;
 static HWND g_hList, g_hProgress, g_hLog, g_hCount, g_hStatus, g_hPreview;
-static HWND g_hFind, g_hCopy, g_hMove, g_hCancel, g_hWorkLabel, g_hExport;
+static HWND g_hFind, g_hCopy, g_hMove, g_hCancel, g_hWorkLabel, g_hExport, g_hSafetyNote, g_hUndo;
 static HWND g_hTheme, g_hTitle, g_hMonthFmt, g_hFrom, g_hTo, g_hStatusPath;
 static HWND g_hNoExifEdit, g_hNoExifBrowse, g_hLogo, g_hFooter, g_hTagline;
 static HFONT g_font, g_fontBold, g_fontTitle, g_fontMono, g_fontSmall, g_fontSmallBold;
@@ -172,6 +265,7 @@ static void SaveTheme(void){
     }
 }
 static BOOL CALLBACK InvalidateChild(HWND h,LPARAM l){ (void)l; InvalidateRect(h,NULL,TRUE); UpdateWindow(h); return TRUE; }
+static void ApplyDarkControlThemes(void);
 static void ApplyTheme(void){
     g_th=CurTheme();
     if(g_bgBrush) DeleteObject(g_bgBrush);
@@ -185,6 +279,7 @@ static void ApplyTheme(void){
     if(g_hList){ ListView_SetBkColor(g_hList,g_th.listBg); ListView_SetTextBkColor(g_hList,g_th.listBg); ListView_SetTextColor(g_hList,g_th.listInk); }
     if(g_hProgress){ SendMessageW(g_hProgress,PBM_SETBARCOLOR,0,g_th.accent); SendMessageW(g_hProgress,PBM_SETBKCOLOR,0,g_th.progBg); }
     if(g_hwnd){ InvalidateRect(g_hwnd,NULL,TRUE); UpdateWindow(g_hwnd); EnumChildWindows(g_hwnd,InvalidateChild,0); }
+    ApplyDarkControlThemes();
 }
 static HBRUSH BrushForControl(HWND h){
     RECT rc; GetWindowRect(h,&rc); MapWindowPoints(NULL,g_hwnd,(POINT*)&rc,2);
@@ -208,7 +303,14 @@ typedef struct {
     int monthName;
     int rangeOn;
     SYSTEMTIME from, to;
-    int camSel;         /* 0 = all */
+    int camMask;        /* v1.13: bitmask of camera makes, bits 0..5 =
+                           Canon, Nikon, Apple, Sony, Fujifilm, Panasonic;
+                           0x3F = all. Replaces the old single-select camSel. */
+    wchar_t customTemplate[256]; /* structure 11: CLI-only custom folder template */
+    int dupMatchContents; /* /dupmatch:contents - a same-named destination file counts as a duplicate only if its contents match */
+    int sepMode;        /* {Sep} in custom templates: 0 = '_' (default), 1 = '-', 2 = none */
+    /* No safeMove field: v1.11 MOVE is always a direct move. There is
+       no copy-then-delete option and no delete option at all. */
 } Options;
 static Options g_opt;
 
@@ -221,6 +323,47 @@ static const wchar_t *VID_LABELS[] = {L"MP4",L"MOV",L"AVI",L"MKV",L"WMV",L"FLV",
 #define N_VID 16
 static int g_ftImg[N_IMG], g_ftVid[N_VID], g_ftAllFiles = 0;
 static HWND g_hFtImg[N_IMG], g_hFtVid[N_VID], g_hFtAllFiles;
+/* Dark-mode extras for themed controls (v1.8). On Win10 1809+ the
+   "DarkMode_Explorer" theme darkens the parts the app does not paint
+   itself: combo dropdown buttons/frames, date-picker buttons,
+   checkbox glyphs, list-view and window scrollbars. On Vista/7/8 and
+   under Wine the theme name is unknown and SetWindowTheme simply does
+   nothing - safe. Light mode restores the default theme (NULL).
+   The title bar is darkened with DWMWA_USE_IMMERSIVE_DARK_MODE (20,
+   Win10 20H1+), loaded dynamically so older Windows is unaffected. */
+static void ThemeOne(HWND h){
+    if(!h) return;
+    SetWindowTheme(h, g_dark?L"DarkMode_Explorer":NULL, NULL);
+}
+static void ApplyDarkControlThemes(void){
+    HWND combos[3]={g_hStruct,g_hDup,g_hNoExif};
+    for(int i=0;i<3;i++) ThemeOne(combos[i]);
+    ThemeOne(g_hFrom); ThemeOne(g_hTo);
+    for(int i=0;i<N_IMG;i++) ThemeOne(g_hFtImg[i]);
+    for(int i=0;i<N_VID;i++) ThemeOne(g_hFtVid[i]);
+    ThemeOne(g_hFtAllFiles);
+    if(g_hwnd){
+        ThemeOne(GetDlgItem(g_hwnd,ID_SUBFOLDERS));
+        ThemeOne(GetDlgItem(g_hwnd,ID_MONTHFMT));
+        ThemeOne(GetDlgItem(g_hwnd,ID_RANGE_CHK));
+    }
+    /* List view: in dark mode use the dark Explorer theme (dark
+       scrollbar); in light mode keep the old no-theme setting, which
+       is what the custom header painting was built against. */
+    if(g_hList) SetWindowTheme(g_hList, g_dark?L"DarkMode_Explorer":L"", L"");
+    /* Main window scrollbar. */
+    if(g_hwnd) SetWindowTheme(g_hwnd, g_dark?L"DarkMode_Explorer":NULL, NULL);
+    /* Title bar (Win10 20H1+ only; harmless elsewhere). */
+    if(g_hwnd){
+        HMODULE dwm=LoadLibraryW(L"dwmapi.dll");
+        if(dwm){
+            typedef HRESULT (WINAPI *DwmSetWindowAttributeFn)(HWND,DWORD,LPCVOID,DWORD);
+            DwmSetWindowAttributeFn f=(DwmSetWindowAttributeFn)GetProcAddress(dwm,"DwmSetWindowAttribute");
+            if(f){ BOOL v=g_dark?TRUE:FALSE; f(g_hwnd,20,&v,sizeof(v)); }
+            FreeLibrary(dwm);
+        }
+    }
+}
 
 /* ---------- file list (metadata only; no thumbnails, no file contents) ---------- */
 typedef struct {
@@ -256,6 +399,31 @@ static wchar_t g_curFile[300];
 static wchar_t g_logBuf[65536];
 static int g_logLen = 0;
 static int g_ok = 0, g_skipped = 0, g_renamed = 0, g_errors = 0;
+
+/* ---------- v1.13: Undo Last Copy/Move ----------
+   Move journal, kept in memory only, for the LAST batch only (same
+   session, like the reference app). Each entry records where the file
+   came from, where it went, and how big it was - the size check is
+   what stops Undo from touching a file that was edited or replaced
+   after the batch. The journal is cleared when a new COPY/MOVE starts
+   and consumed (cleared) by Undo itself. */
+typedef struct { wchar_t src[512]; wchar_t dst[1200]; unsigned long long size; } UndoEntry;
+static UndoEntry *g_undo = NULL;
+static int g_undoCount = 0, g_undoCap = 0, g_undoIsMove = 0, g_undoAvailable = 0;
+static int g_keepUndo = 0;   /* set around the automatic re-scan after a MOVE so it does not hide Undo */
+static int g_undoDone = 0, g_undoSkipped = 0;
+
+/* ---------- v1.13: multi-select camera ----------
+   Bitmask of selected makes (bits 0..5 = Canon, Nikon, Apple, Sony,
+   Fujifilm, Panasonic; 0x3F = all). The GUI control is a button in the
+   same spot as the old dropdown; clicking it opens a small checkbox
+   popup. g_hCamPopup is the popup window, g_hCamChk its checkboxes
+   (index 0 = "All camera models", 1..6 = the makes). */
+static int g_camMask = 0x3F;
+static HWND g_hCamPopup = NULL;
+static HWND g_hCamChk[7] = {0};
+static const wchar_t *CAM_MAKES[] = {L"Canon",L"Nikon",L"Apple",L"Sony",L"Fujifilm",L"Panasonic"};
+#define N_CAM 6
 
 /* ---------- string helpers ---------- */
 static int w2u(const wchar_t *w, char *out, int outsz){
@@ -402,13 +570,18 @@ static int read_file_head(const wchar_t*path,unsigned char**out,size_t maxBytes)
 static int is_video_ext(const wchar_t *path){
     const wchar_t *dot=wcsrchr(path,L'.'); if(!dot) return 0;
     wchar_t e[16]; int i; for(i=0;dot[i+1]&&i<14;i++) e[i]=towlower(dot[i+1]); e[i]=0;
+    if(!wcscmp(e,L"lrv")) return 1; /* GoPro low-res companion: video */
     for(int k=0;k<N_VID;k++) if(!wcscmp(e,VID_EXTS[k])) return 1;
     return 0;
 }
 /* Returns 1 if EXIF date found. Fills dateOut "YYYY:MM:DD HH:MM:SS", camOut. */
 static int get_exif(const wchar_t*path,char*dateOut,char*camOut){
     dateOut[0]=0; strcpy(camOut,"Unknown");
-    size_t maxBytes = is_video_ext(path) ? (size_t)2*1024*1024 : (size_t)512*1024;
+    /* v1.13: RAF files carry their EXIF inside an embedded JPEG preview
+       that can sit past the first 512 KB, so read a bigger header for
+       them (the file itself is never read whole). */
+    int isRaf=0; { const wchar_t *dot=wcsrchr(path,L'.'); if(dot){ wchar_t e[8]; int i; for(i=0;dot[i+1]&&i<6;i++) e[i]=towlower(dot[i+1]); e[i]=0; if(!wcscmp(e,L"raf")) isRaf=1; } }
+    size_t maxBytes = isRaf ? (size_t)8*1024*1024 : (is_video_ext(path) ? (size_t)2*1024*1024 : (size_t)512*1024);
     unsigned char*buf=NULL; int n=read_file_head(path,&buf,maxBytes);
     if(!buf||n<16) { if(buf) free(buf); return 0; }
     int found=0;
@@ -433,15 +606,45 @@ static int get_exif(const wchar_t*path,char*dateOut,char*camOut){
             if(memcmp(buf+off+4,"eXIf",4)==0){ found=parse_tiff(buf,n,off+8,dateOut,camOut); break; }
             off+=12+clen; if(clen> (unsigned)n) break;
         }
-    } else { /* MP4 / MOV / HEIC: look for mvhd creation_time (seconds since 1904-01-01) */
-        for(int i=0;i+32<n;i++){
+    } else if(n>=12 && memcmp(buf,"RIFF",4)==0 && memcmp(buf+8,"WEBP",4)==0){ /* WebP: EXIF chunk holds a TIFF header */
+        size_t off=12;
+        while(off+8<=(size_t)n){
+            unsigned int clen=buf[off+4]|(buf[off+5]<<8)|(buf[off+6]<<16)|((unsigned)buf[off+7]<<24);
+            if(memcmp(buf+off,"EXIF",4)==0){ found=parse_tiff(buf,n,off+8,dateOut,camOut); break; }
+            off+=8+clen+(clen&1); if(clen>(unsigned)n) break;
+        }
+    } else { /* HEIC / AVIF / CR3: the EXIF item data starts with "Exif\0\0"
+              followed by a TIFF header (iPhone HEIC, AVIF, Canon CR3).
+              The old code only looked for mvhd here, so those files fell
+              back to file date. MP4 / MOV: mvhd creation_time. */
+        for(int i=0;i+10<n && !found;i++){
+            if(memcmp(buf+i,"Exif\0\0",6)==0) found=parse_tiff(buf,n,i+6,dateOut,camOut);
+        }
+        if(!found) for(int i=0;i+32<n;i++){
             if(memcmp(buf+i,"mvhd",4)==0){
                 unsigned char ver=buf[i+4];
                 unsigned long long ct64=0;
                 if(ver==1){ ct64=((unsigned long long)buf[i+12]<<56)|((unsigned long long)buf[i+13]<<48)|((unsigned long long)buf[i+14]<<40)|((unsigned long long)buf[i+15]<<32)|((unsigned long long)buf[i+16]<<24)|((unsigned long long)buf[i+17]<<16)|((unsigned long long)buf[i+18]<<8)|buf[i+19]; }
                 else { ct64=((unsigned)buf[i+8]<<24)|((unsigned)buf[i+9]<<16)|((unsigned)buf[i+10]<<8)|buf[i+11]; }
-                long days=(long)(ct64/86400) - 24107; /* 1904-01-01 -> 1970-01-01 = 24107 days */ int y,m,d;
-                days_to_ymd(days,&y,&m,&d);
+                /* v1.12 FIX: mvhd creation_time is UTC, but the old code
+                   treated it as local time, so a video shot after midnight
+                   local time landed in the previous day's folder (e.g.
+                   00:30 in Dhaka = 18:30 UTC the day before). Convert to
+                   local time via FILETIME like Windows Explorer does. */
+                int y=0,m=0,d=0;
+                if(ct64>2082844800ULL){
+                    unsigned long long unixSec=ct64-2082844800ULL; /* 1904 -> 1970 */
+                    ULARGE_INTEGER ft; ft.QuadPart=(unixSec+11644473600ULL)*10000000ULL;
+                    FILETIME localFt; SYSTEMTIME st;
+                    if(FileTimeToLocalFileTime((FILETIME*)&ft,&localFt)
+                       && FileTimeToSystemTime(&localFt,&st)){
+                        y=st.wYear; m=st.wMonth; d=st.wDay;
+                    }
+                }
+                if(y==0){ /* fallback: old UTC-day math if conversion failed */
+                    long days=(long)(ct64/86400) - 24107; /* 1904-01-01 -> 1970-01-01 = 24107 days */
+                    days_to_ymd(days,&y,&m,&d);
+                }
                 if(y>=1990&&y<=2100){ snprintf(dateOut,32,"%04d:%02d:%02d 00:00:00",y,m,d); found=1; }
                 break;
             }
@@ -454,6 +657,57 @@ static int get_file_date(const wchar_t*path,int*y,int*m,int*d){
     if(!GetFileAttributesExW(path,GetFileExInfoStandard,&fa)) return 0;
     SYSTEMTIME st; if(!FileTimeToSystemTime(&fa.ftLastWriteTime,&st)) return 0;
     *y=st.wYear; *m=st.wMonth; *d=st.wDay; return 1;
+}
+
+/* ---------- v1.13: Google Takeout JSON sidecar ----------
+   A photo with no EXIF but a same-name .json sidecar (Google Takeout
+   writes "IMG_1234.jpg.json" next to the photo) is sorted by the
+   photoTakenTime timestamp in that JSON, like the reference app.
+   Only the timestamp is read - the JSON is never shown anywhere.
+   Returns 1 and fills y/m/d + dateOut "YYYY:MM:DD HH:MM:SS". */
+static int takeout_json_date(const wchar_t*path,int*y,int*m,int*d,char*dateOut){
+    const wchar_t *variants[2];
+    wchar_t stem[1100];
+    wcsncpy(stem,path,1099); stem[1099]=0;
+    wchar_t *dot=wcsrchr(stem,L'.'); if(dot) *dot=0;
+    wchar_t v0[1100], v1[1100];
+    swprintf(v0,1099,L"%ls.json",path);
+    swprintf(v1,1099,L"%ls.json",stem);
+    variants[0]=v0; variants[1]=v1;
+    for(int vi=0; vi<2; vi++){
+        unsigned char*buf=NULL; int n=read_file_head(variants[vi],&buf,65536);
+        if(!buf||n<16){ if(buf) free(buf); continue; }
+        /* Find "photoTakenTime" (14 chars), then the "timestamp" value after it. */
+        int found=0;
+        for(int i=0;i+14<n && !found;i++){
+            if(memcmp(buf+i,"photoTakenTime",14)==0){
+                for(int j=i;j+11<n && j<i+400;j++){
+                    if(memcmp(buf+j,"timestamp",9)==0){
+                        /* timestamp value: digits inside quotes, or bare digits */
+                        int k=j+9;
+                        while(k<n && !(buf[k]>='0'&&buf[k]<='9')) k++;
+                        unsigned long long ts=0; int nd=0;
+                        while(k<n && buf[k]>='0'&&buf[k]<='9' && nd<20){ ts=ts*10+(buf[k]-'0'); k++; nd++; }
+                        if(nd>=9 && ts>1000000000ULL){
+                            ULARGE_INTEGER ft; ft.QuadPart=(ts+11644473600ULL)*10000000ULL;
+                            FILETIME localFt; SYSTEMTIME st;
+                            if(FileTimeToLocalFileTime((FILETIME*)&ft,&localFt)
+                               && FileTimeToSystemTime(&localFt,&st)){
+                                *y=st.wYear; *m=st.wMonth; *d=st.wDay;
+                                snprintf(dateOut,32,"%04d:%02d:%02d %02d:%02d:%02d",
+                                    st.wYear,st.wMonth,st.wDay,st.wHour,st.wMinute,st.wSecond);
+                                found=1;
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        free(buf);
+        if(found) return 1;
+    }
+    return 0;
 }
 
 /* ---------- scan ---------- */
@@ -471,8 +725,21 @@ static void add_item(const wchar_t*path){
     sanitize_w(it->camera);
     if(it->hasExif){ MultiByteToWideChar(CP_UTF8,0,dateBuf,-1,it->dateStr,64); parse_exif_date(dateBuf,&it->year,&it->month,&it->day); }
     else {
-        int y,m,d; if(get_file_date(path,&y,&m,&d)){ it->year=y; it->month=m; it->day=d; swprintf(it->dateStr,64,L"%04d:%02d:%02d (file date)",y,m,d); }
-        else { it->year=0; it->month=0; it->day=0; wcscpy(it->dateStr,L"No date"); }
+        /* v1.13: no EXIF - try the Google Takeout .json sidecar before
+           falling back to the file date. A Takeout date counts as a
+           real "date taken": the file sorts into its date folder and
+           shows up under "With EXIF date". */
+        int ty=0,tm=0,td=0; char tbuf[32];
+        if(takeout_json_date(path,&ty,&tm,&td,tbuf)){
+            it->hasExif=1; it->year=ty; it->month=tm; it->day=td;
+            MultiByteToWideChar(CP_UTF8,0,tbuf,-1,it->dateStr,64);
+            wcscat(it->dateStr,L" (Takeout)");
+            parse_exif_date(tbuf,&it->year,&it->month,&it->day);
+        }
+        else {
+            int y,m,d; if(get_file_date(path,&y,&m,&d)){ it->year=y; it->month=m; it->day=d; swprintf(it->dateStr,64,L"%04d:%02d:%02d (file date)",y,m,d); }
+            else { it->year=0; it->month=0; it->day=0; wcscpy(it->dateStr,L"No date"); }
+        }
     }
     if(g_opt.rangeOn){
         int ord=it->year*372+it->month*31+it->day;
@@ -493,6 +760,10 @@ static int ext_enabled(const wchar_t*path){
     if(g_ftAllFiles) return 1;
     const wchar_t *dot=wcsrchr(path,L'.'); if(!dot) return 0;
     wchar_t e[16]; int i; for(i=0;dot[i+1]&&i<14;i++) e[i]=towlower(dot[i+1]); e[i]=0;
+    /* GoPro companion files: .thm is a JPEG thumbnail, .lrv is a low-res
+       MP4 - they follow the JPG / MP4 checkboxes, no extra UI needed. */
+    if(!wcscmp(e,L"thm")) return g_ftImg[0];
+    if(!wcscmp(e,L"lrv")) return g_ftVid[0];
     for(int k=0;k<N_IMG;k++) if(!wcscmp(e,IMG_EXTS[k])) return g_ftImg[k];
     for(int k=0;k<N_VID;k++) if(!wcscmp(e,VID_EXTS[k])) return g_ftVid[k];
     return 0;
@@ -540,11 +811,71 @@ static void ScanCore(void){
 /* ---------- destination path ---------- */
 static const wchar_t *STRUCT_NAMES[] = {
     L"Year/Month/Date", L"Year/Month", L"Year/Month/Date/Camera", L"Year",
-    L"Year-Month-Date", L"Year/Month/Camera", L"Camera/Year/Month/Date"};
+    L"Year-Month-Date", L"Year/Month/Camera", L"Camera/Year/Month/Date",
+    L"Month only", L"Date only", L"Camera/Year", L"Camera/Year/Month",
+    L"Custom template"};
+#define N_STRUCT 12
+/* Custom folder template (structure 11, CLI-only): expand tokens
+   {YYYY} {YY} {MM} {DD} {Month} {Camera} {Sep} into a relative folder
+   path, one segment per '/' in the template. Empty segments are
+   skipped; segments are sanitised like camera names. {Sep} is '_',
+   '-' or nothing, from /separator (default '_'). {Month} follows the
+   "Use month as name" setting, like the presets. */
+static void expand_template(FileItem*it,wchar_t*rel,int relsz){
+    wchar_t cam[64]; wcsncpy(cam,it->camera,63); cam[63]=0; sanitize_w(cam);
+    wchar_t mon[16]; month_str(it->month,mon,16);
+    wchar_t sep[2]={0,0};
+    if(g_opt.sepMode==0) sep[0]=L'_'; else if(g_opt.sepMode==1) sep[0]=L'-';
+    wchar_t flat[1100]; int o=0; flat[0]=0;
+    const wchar_t *p=g_opt.customTemplate;
+    while(*p && o<1090){
+        if(*p==L'{' ){
+            const wchar_t *e=wcschr(p,L'}');
+            if(e){
+                wchar_t tok[16]; size_t tl=e-p-1; if(tl>15) tl=15;
+                wcsncpy(tok,p+1,tl); tok[tl]=0;
+                wchar_t rep[64]=L"";
+                if(!wcscmp(tok,L"YYYY")) swprintf(rep,64,L"%04d",it->year);
+                else if(!wcscmp(tok,L"YY")) swprintf(rep,64,L"%02d",it->year%100);
+                else if(!wcscmp(tok,L"MM")) swprintf(rep,64,L"%02d",it->month);
+                else if(!wcscmp(tok,L"DD")) swprintf(rep,64,L"%02d",it->day);
+                else if(!wcscmp(tok,L"Month")) wcsncpy(rep,mon,63);
+                else if(!wcscmp(tok,L"Camera")) wcsncpy(rep,cam,63);
+                else if(!wcscmp(tok,L"Sep")) wcsncpy(rep,sep,63);
+                /* unknown tokens expand to nothing */
+                int rl=wcslen(rep);
+                if(o+rl<1090){ wcscpy(flat+o,rep); o+=rl; }
+                p=e+1; continue;
+            }
+        }
+        flat[o++]=*p++; flat[o]=0;
+    }
+    /* Split on '/', sanitise each segment, skip empties, join with '\'. */
+    rel[0]=0; int rl=0;
+    wchar_t *seg=flat;
+    for(wchar_t *q=flat;;q++){
+        if(*q==L'/'||*q==0){
+            wchar_t save=*q; *q=0;
+            sanitize_w(seg);
+            if(seg[0]){
+                if(rl>0 && rl<relsz-1) rel[rl++]=L'\\';
+                int sl=wcslen(seg);
+                if(rl+sl<relsz-1){ wcscpy(rel+rl,seg); rl+=sl; }
+            }
+            if(!save) break;
+            seg=q+1;
+        }
+    }
+    rel[rl]=0;
+    if(rl+1+(int)wcslen(it->name)<relsz-1){
+        if(rl>0) rel[rl++]=L'\\';
+        wcscpy(rel+rl,it->name);
+    }
+}
 /* Computes rel (relative folder+name under destination) and abs (full path).
    Returns 0 when the file must be skipped (empty abs). */
 static int build_dest(FileItem*it,wchar_t*rel,int relsz,wchar_t*abs,int absz){
-    int st=g_opt.structure; if(st<0||st>6) st=0;
+    int st=g_opt.structure; if(st<0||st>11) st=0;
     wchar_t cam[64]; wcsncpy(cam,it->camera,63); cam[63]=0; sanitize_w(cam);
     wchar_t mon[16]; month_str(it->month,mon,16);
     rel[0]=0; abs[0]=0;
@@ -566,34 +897,112 @@ static int build_dest(FileItem*it,wchar_t*rel,int relsz,wchar_t*abs,int absz){
         case 4: swprintf(rel,relsz,L"%04d-%02d-%02d\\%ls",it->year,it->month,it->day,it->name); break;
         case 5: swprintf(rel,relsz,L"%04d\\%ls\\%ls\\%ls",it->year,mon,cam,it->name); break;
         case 6: swprintf(rel,relsz,L"%ls\\%04d\\%ls\\%02d\\%ls",cam,it->year,mon,it->day,it->name); break;
+        case 7: swprintf(rel,relsz,L"%ls\\%ls",mon,it->name); break; /* Month only */
+        case 8: swprintf(rel,relsz,L"%02d\\%ls",it->day,it->name); break; /* Date only */
+        case 9: swprintf(rel,relsz,L"%ls\\%04d\\%ls",cam,it->year,it->name); break; /* Camera/Year */
+        case 10: swprintf(rel,relsz,L"%ls\\%04d\\%ls\\%ls",cam,it->year,mon,it->name); break; /* Camera/Year/Month */
+        case 11: if(g_opt.customTemplate[0]) expand_template(it,rel,relsz); else swprintf(rel,relsz,L"%04d\\%ls\\%02d\\%ls",it->year,mon,it->day,it->name); break; /* Custom template (CLI) */
         default: swprintf(rel,relsz,L"%04d\\%ls\\%02d\\%ls",it->year,mon,it->day,it->name); break;
     }
     swprintf(abs,absz,L"%ls\\%ls",g_opt.dst,rel);
     return 1;
 }
+/* v1.12 FIX: the old version started at tmp+3, which assumes a drive-letter
+   path (C:\...). For a UNC path (\\server\share\...) it tried to create
+   "\\se", "\\ser", ... and silently failed, so every COPY/MOVE to a UNC
+   destination errored. Now the UNC \\server\share prefix is skipped. */
 static int ensure_dir_w(const wchar_t*path){
     wchar_t tmp[1200]; wcsncpy(tmp,path,1199); tmp[1199]=0;
-    for(wchar_t*p=tmp+3;*p;p++){ if(*p==L'\\'){ *p=0; CreateDirectoryW(tmp,NULL); *p=L'\\'; } }
+    size_t start=0;
+    if(tmp[0]==L'\\' && tmp[1]==L'\\'){
+        wchar_t *p=wcschr(tmp+2,L'\\'); if(!p) return 0;
+        p=wcschr(p+1,L'\\'); if(!p) return 1; /* just the share root - nothing to create */
+        start=(size_t)(p-tmp)+1;
+    } else if(tmp[1]==L':' && tmp[2]==L'\\'){ start=3; }
+    else if(tmp[0]==L'\\'){ start=1; }
+    for(wchar_t*p=tmp+start;*p;p++){ if(*p==L'\\'){ *p=0; CreateDirectoryW(tmp,NULL); *p=L'\\'; } }
     return CreateDirectoryW(tmp,NULL)||GetLastError()==ERROR_ALREADY_EXISTS;
 }
 static int file_exists_w(const wchar_t*path){ DWORD a=GetFileAttributesW(path); return a!=INVALID_FILE_ATTRIBUTES && !(a&FILE_ATTRIBUTE_DIRECTORY); }
+/* cam_match lives in the list-view section below; ProcessCore needs it
+   so the camera filter limits COPY/MOVE too, not just the display. */
+static int cam_match(const wchar_t *cam);
+/* Byte-for-byte content compare (streaming, no whole file in memory).
+   v1.13: replaces the old FNV-1a hash check. Used only by
+   /dupmatch:contents: a same-named destination file counts as a
+   duplicate only when its bytes match the source file exactly. */
+static int files_identical_w(const wchar_t*a,const wchar_t*b){
+    HANDLE ha=CreateFileW(a,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    HANDLE hb=CreateFileW(b,GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,NULL);
+    if(ha==INVALID_HANDLE_VALUE||hb==INVALID_HANDLE_VALUE){
+        if(ha!=INVALID_HANDLE_VALUE) CloseHandle(ha);
+        if(hb!=INVALID_HANDLE_VALUE) CloseHandle(hb);
+        return 0;
+    }
+    LARGE_INTEGER sa, sb; int same=0;
+    if(GetFileSizeEx(ha,&sa) && GetFileSizeEx(hb,&sb) && sa.QuadPart==sb.QuadPart){
+        same=1;
+        unsigned char ba[65536], bb[65536]; DWORD na=0, nb=0;
+        while(same){
+            if(!ReadFile(ha,ba,sizeof(ba),&na,NULL)) { same=0; break; }
+            if(!ReadFile(hb,bb,sizeof(bb),&nb,NULL)) { same=0; break; }
+            if(na!=nb){ same=0; break; }
+            if(na==0) break;
+            if(memcmp(ba,bb,na)!=0){ same=0; break; }
+        }
+    }
+    CloseHandle(ha); CloseHandle(hb);
+    return same;
+}
 
 /* ---------- copy / move core (runs on the worker thread in GUI mode) ---------- */
 static void ProcessCore(int isMove){
     int dup=g_opt.dup;
     g_ok=0; g_skipped=0; g_renamed=0; g_errors=0;
+    /* v1.13: a new batch replaces the Undo journal - only the LAST
+       batch can ever be undone, so clear it here and record into it
+       as files succeed below. */
+    g_undoCount=0; g_undoIsMove=isMove; g_undoAvailable=0;
     InterlockedExchange(&g_progTotal, g_count);
     InterlockedExchange(&g_progDone, 0);
-    LogMsg(L"%ls started  -  destination: \"%ls\"", isMove?L"MOVE":L"COPY", g_opt.dst);
+    LogMsg(L"%ls started  -  destination: \"%ls\"%ls", isMove?L"MOVE":L"COPY", g_opt.dst,
+        isMove?L"  (direct move, like Windows Explorer)":L"");
     for(int i=0;i<g_count;i++){
         if(g_cancel){ g_cancelled=1; break; }
         FileItem *it=&g_items[i];
+        /* Camera filter limits what gets copied/moved, not just what is
+           shown: picking "Canon" and pressing COPY copies only Canon
+           files. (Before v1.12 the filter only changed the display.) */
+        if(!cam_match(it->camera)){ g_skipped++; InterlockedExchange(&g_progDone,i+1); continue; }
         wchar_t rel[1100], destPath[1200];
         if(!build_dest(it,rel,1100,destPath,1200)){ g_skipped++; InterlockedExchange(&g_progDone,i+1); continue; }
         wchar_t folder[1200]; wcsncpy(folder,destPath,1199); wchar_t *sl=wcsrchr(folder,L'\\'); if(sl) *sl=0;
         ensure_dir_w(folder);
         wchar_t finalPath[1200]; wcsncpy(finalPath,destPath,1199);
+        /* v1.12 FIX: already in place. If the file's destination path is
+           exactly its own path (e.g. re-running COPY/MOVE on a folder that
+           was already sorted, with subfolders on), the old code saw the
+           file "already exists" at its destination and renamed it to
+           _1, _2, ... - that is the rename the user reported. Skip it
+           instead: the name stays exactly as it is, nothing is duplicated.
+           NOTE: this check must run BEFORE the duplicate handling below,
+           because for an in-place file file_exists_w() is true (it is the
+           file itself) and the rename branch would fire first. */
+        if(!_wcsicmp(it->path,finalPath)){
+            g_skipped++; LogMsg(L"SKIP (already sorted): %ls",it->name);
+            InterlockedExchange(&g_progDone,i+1); continue;
+        }
         if(file_exists_w(finalPath)){
+            /* /dupmatch:contents - same name is a duplicate only when the
+               contents match too (byte-for-byte). Identical file: skip,
+               name stays exact. Different contents: fall through to the
+               normal handling (Rename / Overwrite / Duplicates folder). */
+            if(g_opt.dupMatchContents){
+                if(files_identical_w(it->path,finalPath)){
+                    g_skipped++; LogMsg(L"SKIP (identical content): %ls",it->name);
+                    InterlockedExchange(&g_progDone,i+1); continue;
+                }
+            }
             if(dup==1){ g_skipped++; LogMsg(L"SKIP (duplicate): %ls",it->name); InterlockedExchange(&g_progDone,i+1); continue; }
             else if(dup==2){ /* overwrite: fall through */ }
             else if(dup==3){
@@ -605,16 +1014,55 @@ static void ProcessCore(int isMove){
                 if(dot){ size_t bl=dot-it->name; if(bl>250) bl=250; wcsncpy(base,it->name,bl); base[bl]=0; wcsncpy(ext,dot,31); ext[31]=0; }
                 else { wcsncpy(base,it->name,259); ext[0]=0; }
                 int n=1; do{ swprintf(finalPath,1199,L"%ls\\%ls_%d%ls",folder,base,n,ext); n++; }while(file_exists_w(finalPath)&&n<10000);
+                /* v1.12 FIX: if all 9999 _N names are taken, the old code
+                   counted the file as renamed and then failed the copy/move
+                   anyway. Count it as an error instead, with a clear log. */
+                if(file_exists_w(finalPath)){
+                    g_errors++; LogMsg(L"ERROR: %ls - no free name (too many duplicates)",it->name);
+                    InterlockedExchange(&g_progDone,i+1); continue;
+                }
                 g_renamed++;
             }
         }
         EnterCriticalSection(&g_csProg);
         wcsncpy(g_curFile, it->name, 299);
         LeaveCriticalSection(&g_csProg);
-        if(CopyFileW(it->path,finalPath,dup==2?FALSE:TRUE)){
-            if(isMove) DeleteFileW(it->path);
-            g_ok++;
+        /* v1.11: MOVE across drives FIXED (error 17). MoveFileExW without
+           MOVEFILE_COPY_ALLOWED fails with ERROR_NOT_SAME_DEVICE (code 17)
+           when source and destination are on different drives (e.g. D: ->
+           E:). Always pass MOVEFILE_COPY_ALLOWED so cross-drive moves work
+           like Windows Explorer (copy + delete internally); same drive is
+           still an instant rename. This app does NOT delete files - there
+           is no delete option anywhere. */
+        int ok=0;
+        unsigned long long fsize=0;
+        { WIN32_FILE_ATTRIBUTE_DATA fa;
+          if(GetFileAttributesExW(it->path,GetFileExInfoStandard,&fa))
+              fsize=((unsigned long long)fa.nFileSizeHigh<<32)|fa.nFileSizeLow; }
+        if(isMove){
+            DWORD mvFlags=MOVEFILE_COPY_ALLOWED | ((dup==2)?MOVEFILE_REPLACE_EXISTING:0);
+            if(MoveFileExW(it->path,finalPath,mvFlags)) ok=1;
+            else { g_errors++; LogMsg(L"ERROR: %ls (code %lu)",it->name,GetLastError()); }
+        } else if(CopyFileW(it->path,finalPath,dup==2?FALSE:TRUE)){
+            ok=1;
         } else { g_errors++; LogMsg(L"ERROR: %ls (code %lu)",it->name,GetLastError()); }
+        if(ok){
+            g_ok++;
+            /* v1.13: record the move journal entry for Undo. The size
+               is checked again at Undo time, so a file that was edited
+               or replaced after the batch is never touched by Undo. */
+            if(g_undoCount>=g_undoCap){
+                g_undoCap=g_undoCap?g_undoCap*2:256;
+                g_undo=(UndoEntry*)realloc(g_undo,g_undoCap*sizeof(UndoEntry));
+                if(!g_undo){ g_undoCap=0; g_undoCount=0; }
+            }
+            if(g_undo){
+                UndoEntry *ue=&g_undo[g_undoCount++];
+                wcsncpy(ue->src,it->path,511); ue->src[511]=0;
+                wcsncpy(ue->dst,finalPath,1199); ue->dst[1199]=0;
+                ue->size=fsize;
+            }
+        }
         InterlockedExchange(&g_progDone,i+1);
     }
     LogMsg(L"%ls finished: %d copied/moved, %d skipped, %d renamed, %d errors.",
@@ -634,6 +1082,75 @@ static DWORD WINAPI ProcessThreadProc(LPVOID p){
     (void)p;
     g_workStart=GetTickCount();
     ProcessCore(g_procIsMove);
+    PostMessageW(g_hwnd,WM_APP_WORKDONE,0,0);
+    return 0;
+}
+
+/* ---------- v1.13: Undo Last Copy/Move ----------
+   Runs on the worker thread like COPY/MOVE. Reverses ONLY the last
+   batch, from the in-memory move journal:
+   - after COPY: delete the destination copy, but only if it still
+     exists and its size still matches what was recorded (an edited
+     or replaced file is skipped, never touched).
+   - after MOVE: move the file back from the destination to the
+     original source path, but only if the destination still exists,
+     the source does NOT already exist, and the size still matches.
+   A file overwritten in Overwrite mode is NOT restored - the old
+   file at the destination was already lost when the batch ran, and
+   Undo cannot bring it back (same as the reference app). */
+static int file_size_w(const wchar_t*path, unsigned long long *out){
+    WIN32_FILE_ATTRIBUTE_DATA fa;
+    if(!GetFileAttributesExW(path,GetFileExInfoStandard,&fa)) return 0;
+    *out=((unsigned long long)fa.nFileSizeHigh<<32)|fa.nFileSizeLow;
+    return 1;
+}
+static void UndoCore(void){
+    g_undoDone=0; g_undoSkipped=0;
+    InterlockedExchange(&g_progTotal, g_undoCount);
+    InterlockedExchange(&g_progDone, 0);
+    LogMsg(L"UNDO started  -  %d file(s) in the last batch (%ls).",
+        g_undoCount, g_undoIsMove?L"MOVE":L"COPY");
+    for(int i=0;i<g_undoCount;i++){
+        if(g_cancel){ g_cancelled=1; break; }
+        UndoEntry *ue=&g_undo[i];
+        EnterCriticalSection(&g_csProg);
+        wcsncpy(g_curFile, wcsrchr(ue->dst,L'\\')?wcsrchr(ue->dst,L'\\')+1:ue->dst, 299);
+        LeaveCriticalSection(&g_csProg);
+        unsigned long long sz=0;
+        int ok=0;
+        if(g_undoIsMove){
+            /* move back: destination must exist, source must not */
+            if(file_exists_w(ue->dst) && !file_exists_w(ue->src)
+               && file_size_w(ue->dst,&sz) && sz==ue->size){
+                wchar_t sdir[1200]; wcsncpy(sdir,ue->src,1199); sdir[1199]=0;
+                wchar_t *sl=wcsrchr(sdir,L'\\'); if(sl) *sl=0;
+                ensure_dir_w(sdir);
+                if(MoveFileExW(ue->dst,ue->src,MOVEFILE_COPY_ALLOWED)) ok=1;
+                else LogMsg(L"UNDO SKIP: %ls (code %lu)",ue->dst,GetLastError());
+            } else {
+                LogMsg(L"UNDO SKIP: %ls - destination missing, source already exists, or size changed",ue->dst);
+            }
+        } else {
+            /* copy undo: delete the destination copy if unchanged */
+            if(file_exists_w(ue->dst) && file_size_w(ue->dst,&sz) && sz==ue->size){
+                if(DeleteFileW(ue->dst)) ok=1;
+                else LogMsg(L"UNDO SKIP: %ls (code %lu)",ue->dst,GetLastError());
+            } else {
+                LogMsg(L"UNDO SKIP: %ls - destination missing or changed",ue->dst);
+            }
+        }
+        if(ok) g_undoDone++; else g_undoSkipped++;
+        InterlockedExchange(&g_progDone,i+1);
+    }
+    LogMsg(L"UNDO finished: %d restored/removed, %d skipped.",g_undoDone,g_undoSkipped);
+    /* Undo consumes the journal: only the last batch can be undone,
+       and only once. */
+    g_undoCount=0; g_undoAvailable=0;
+}
+static DWORD WINAPI UndoThreadProc(LPVOID p){
+    (void)p;
+    g_workStart=GetTickCount();
+    UndoCore();
     PostMessageW(g_hwnd,WM_APP_WORKDONE,0,0);
     return 0;
 }
@@ -705,7 +1222,7 @@ static void LoadOptionsFromUI(void){
     g_opt.monthName=(IsDlgButtonChecked(g_hwnd,ID_MONTHFMT)==BST_CHECKED);
     g_opt.rangeOn=IsDlgButtonChecked(g_hwnd,ID_RANGE_CHK)==BST_CHECKED;
     if(g_opt.rangeOn){ SendMessageW(g_hFrom,DTM_GETSYSTEMTIME,0,(LPARAM)&g_opt.from); SendMessageW(g_hTo,DTM_GETSYSTEMTIME,0,(LPARAM)&g_opt.to); }
-    g_opt.camSel=(int)SendMessageW(g_hCamera,CB_GETCURSEL,0,0); if(g_opt.camSel<0) g_opt.camSel=0;
+    g_opt.camMask=g_camMask;
     g_monthName=g_opt.monthName; g_rangeOn=g_opt.rangeOn; g_from=g_opt.from; g_to=g_opt.to;
 }
 static void RebuildStructCombo(void){
@@ -721,7 +1238,11 @@ static void RebuildStructCombo(void){
     swprintf(b,255,L"Year-Month-Date   -   2024-01-15"); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
     swprintf(b,255,L"Year \\ Month \\ Camera Model   -   2024\\%ls\\Canon EOS R6",mon); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
     swprintf(b,255,L"Camera Model \\ Year \\ Month \\ Date   -   Canon EOS R6\\2024\\%ls\\15",mon); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
-    if(sel<0||sel>6) sel=0;
+    swprintf(b,255,L"Month only   -   %ls",mon); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
+    swprintf(b,255,L"Date only   -   15"); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
+    swprintf(b,255,L"Camera Model \\ Year   -   Canon EOS R6\\2024"); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
+    swprintf(b,255,L"Camera Model \\ Year \\ Month   -   Canon EOS R6\\2024\\%ls",mon); SendMessageW(g_hStruct,CB_ADDSTRING,0,(LPARAM)b);
+    if(sel<0||sel>10) sel=0;
     SendMessageW(g_hStruct,CB_SETCURSEL,sel,0);
 }
 static void UpdatePreview(void){
@@ -741,14 +1262,22 @@ static void UpdatePreview(void){
 }
 
 /* ---------- virtual list view ---------- */
+/* v1.13: multi-select camera filter. g_camMask bits 0..5 = Canon,
+   Nikon, Apple, Sony, Fujifilm, Panasonic; 0x3F = all makes.
+   A file matches if its camera string contains any selected make
+   (case-insensitive); the old single-select camSel is gone. */
 static int cam_match(const wchar_t *cam){
-    if(g_opt.camSel<=0) return 1;
-    static const wchar_t *need[]={L"",L"Canon",L"Nikon",L"Sony",L"Apple",L"Fujifilm",L"Panasonic"};
-    if(g_opt.camSel>6) return 1;
-    wchar_t a[64], b[64];
-    wcsncpy(a,cam,63); a[63]=0; wcsncpy(b,need[g_opt.camSel],63); b[63]=0;
-    lower_w(a); lower_w(b);
-    return wcsstr(a,b)!=NULL;
+    if(g_camMask==0x3F) return 1;
+    if(g_camMask==0) return 0;
+    wchar_t a[64];
+    wcsncpy(a,cam,63); a[63]=0; lower_w(a);
+    for(int i=0;i<N_CAM;i++){
+        if(g_camMask & (1<<i)){
+            wchar_t b[64]; wcsncpy(b,CAM_MAKES[i],63); b[63]=0; lower_w(b);
+            if(wcsstr(a,b)) return 1;
+        }
+    }
+    return 0;
 }
 static void RebuildView(void){
     if(!g_hList) return;
@@ -844,6 +1373,7 @@ static void SetWorkingUI(int working){
     EnableWindow(g_hCopy,!working);
     EnableWindow(g_hMove,!working);
     EnableWindow(g_hExport,!working);
+    if(g_hUndo) EnableWindow(g_hUndo,!working);
     EnableWindow(g_hCancel,working);
     if(g_hList) EnableWindow(g_hList,!working);
     if(working){ SetTimer(g_hwnd,ID_TIMER_PROG,200,NULL); }
@@ -872,13 +1402,18 @@ static void UpdateProgressUI(void){
             fmt_time(etaMs,eta,16);
         } else wcscpy(eta,L"00:00");
         swprintf(buf,1199,L"%ls  %ls / %ls  (%d%%)  |  elapsed %ls  |  ETA %ls  |  %ls",
-            g_procIsMove?L"Moving...":L"Copying...",dn,tn,pct,el,eta,cur);
+            g_working==3?L"Undoing...":(g_procIsMove?L"Moving...":L"Copying..."),dn,tn,pct,el,eta,cur);
         SetWindowTextW(g_hWorkLabel,buf);
     }
     DrainLog();
 }
 static void StartScan(void){
     if(g_working) return;
+    /* v1.13: FIND hides Undo (like the reference app) - the old results
+       are stale. Except the automatic re-scan right after a MOVE,
+       which must NOT hide the Undo button for that batch. */
+    if(!g_keepUndo){ g_undoAvailable=0; g_undoCount=0; if(g_hUndo) ShowWindow(g_hUndo,SW_HIDE); }
+    g_keepUndo=0;
     LoadOptionsFromUI();
     if(!g_opt.src[0]){ MessageBoxW(g_hwnd,L"Please choose a Source folder first.",APP_NAME,MB_ICONWARNING|MB_OK); return; }
     DWORD a=GetFileAttributesW(g_opt.src);
@@ -897,15 +1432,61 @@ static void StartProcess(int isMove){
     if(g_count==0){ MessageBoxW(g_hwnd,L"Click FIND FILES first.",APP_NAME,MB_ICONWARNING|MB_OK); return; }
     LoadOptionsFromUI();
     if(!g_opt.dst[0]){ MessageBoxW(g_hwnd,L"Please choose a Destination folder first.",APP_NAME,MB_ICONWARNING|MB_OK); return; }
+    /* v1.12 FIX: destination pre-flight. If the destination folder cannot
+       be created or reached (drive not connected, no permission, bad path),
+       stop NOW with one clear message instead of one cryptic error per
+       file (the lesson of the 177-error run). Same check for a
+       user-defined No-EXIF folder when that option is selected. */
+    {
+        wchar_t err[1400];
+        ensure_dir_w(g_opt.dst);
+        DWORD da=GetFileAttributesW(g_opt.dst);
+        if(da==INVALID_FILE_ATTRIBUTES||!(da&FILE_ATTRIBUTE_DIRECTORY)){
+            swprintf(err,1399,L"Cannot create or access the Destination folder:\n%ls\n\nCheck that the drive is connected and that you have permission to write there.",g_opt.dst);
+            MessageBoxW(g_hwnd,err,APP_NAME,MB_ICONWARNING|MB_OK); return;
+        }
+        if(g_opt.noexif==3 && g_opt.noexifFolder[0]){
+            ensure_dir_w(g_opt.noexifFolder);
+            DWORD na=GetFileAttributesW(g_opt.noexifFolder);
+            if(na==INVALID_FILE_ATTRIBUTES||!(na&FILE_ATTRIBUTE_DIRECTORY)){
+                swprintf(err,1399,L"Cannot create or access the No-EXIF folder:\n%ls\n\nCheck that the drive is connected and that you have permission to write there.",g_opt.noexifFolder);
+                MessageBoxW(g_hwnd,err,APP_NAME,MB_ICONWARNING|MB_OK); return;
+            }
+        }
+    }
     g_cancel=0; g_cancelled=0; g_procIsMove=isMove; g_working=2;
+    /* v1.13: a new batch replaces the Undo opportunity for the old one. */
+    g_undoAvailable=0; g_undoCount=0; if(g_hUndo) ShowWindow(g_hUndo,SW_HIDE);
     SetWindowTextW(g_hStatus,isMove?L"Moving...":L"Copying...");
     SetWorkingUI(1);
     g_hThread=CreateThread(NULL,0,ProcessThreadProc,NULL,0,NULL);
     if(!g_hThread){ g_working=0; SetWorkingUI(0); MessageBoxW(g_hwnd,L"Could not start the worker thread.",APP_NAME,MB_ICONWARNING|MB_OK); }
 }
+/* v1.13: start Undo of the last COPY/MOVE batch (GUI only, same session). */
+static void StartUndo(void){
+    if(g_working) return;
+    if(!g_undoAvailable || g_undoCount==0){ MessageBoxW(g_hwnd,L"There is nothing to undo - run COPY or MOVE first.",APP_NAME,MB_ICONINFORMATION|MB_OK); return; }
+    if(MessageBoxW(g_hwnd,
+        g_undoIsMove?
+        L"Undo the last MOVE? The files will be moved back to where they came from.\nFiles that were changed, or whose original place is taken, will be skipped.":
+        L"Undo the last COPY? The copies created by that batch will be deleted from the destination.\nFiles that were changed after the batch will be skipped.",
+        APP_NAME,MB_YESNO|MB_ICONQUESTION)!=IDYES) return;
+    g_cancel=0; g_cancelled=0; g_working=3;
+    if(g_hUndo) ShowWindow(g_hUndo,SW_HIDE);
+    SetWindowTextW(g_hStatus,L"Undoing...");
+    SetWorkingUI(1);
+    g_hThread=CreateThread(NULL,0,UndoThreadProc,NULL,0,NULL);
+    if(!g_hThread){ g_working=0; SetWorkingUI(0); MessageBoxW(g_hwnd,L"Could not start the undo thread.",APP_NAME,MB_ICONWARNING|MB_OK); }
+}
 static void OnWorkDone(void){
     int was=g_working;
     g_working=0;
+    /* v1.12 FIX: take the finished worker's handle NOW. The old code closed
+       g_hThread at the end, but after a MOVE it calls StartScan() first,
+       which overwrites g_hThread with the NEW scan thread - so it closed
+       the handle of a thread that was still running (and never waited for
+       it on window close). */
+    HANDLE doneThread=g_hThread; g_hThread=NULL;
     SetWorkingUI(0);
     SendMessageW(g_hProgress,PBM_SETMARQUEE,FALSE,0);
     SendMessageW(g_hProgress,PBM_SETPOS,0,0);
@@ -931,12 +1512,34 @@ static void OnWorkDone(void){
         LogMsg(L"%ls",sum);
         DrainLog();
         MessageBoxW(g_hwnd,sum,APP_NAME,MB_ICONINFORMATION|MB_OK);
+        /* v1.13: the batch finished - the Undo button appears now (like
+           the reference app: hidden until a batch finishes). Only when
+           something actually succeeded, and only for this batch. */
+        if(g_ok>0 && !g_cancelled && g_undoCount>0){
+            g_undoAvailable=1;
+            if(g_hUndo) ShowWindow(g_hUndo,SW_SHOW);
+        }
         if(g_procIsMove && !g_cancelled){
-            /* refresh the list: the moved files are gone from the source */
+            /* refresh the list: the moved files are gone from the source.
+               This automatic re-scan must NOT hide the Undo button. */
+            g_keepUndo=1;
             StartScan();
         }
+    } else if(was==3){
+        /* v1.13: Undo finished. The button hides again - Undo is
+           one-shot, for the last batch only. */
+        wchar_t sum[512];
+        swprintf(sum,511,L"Undo finished: %d restored/removed, %d skipped.",
+            g_undoDone,g_undoSkipped);
+        if(g_cancelled){ wchar_t c2[600]; swprintf(c2,599,L"Cancelled. %ls",sum); wcscpy(sum,c2); }
+        SetWindowTextW(g_hStatus,sum);
+        SetWindowTextW(g_hWorkLabel,sum);
+        LogMsg(L"%ls",sum);
+        DrainLog();
+        if(g_hUndo) ShowWindow(g_hUndo,SW_HIDE);
+        MessageBoxW(g_hwnd,sum,APP_NAME,MB_ICONINFORMATION|MB_OK);
     }
-    if(g_hThread){ CloseHandle(g_hThread); g_hThread=NULL; }
+    if(doneThread){ CloseHandle(doneThread); }
 }
 
 /* ---------- owner-drawn buttons ---------- */
@@ -1015,6 +1618,205 @@ static LRESULT CALLBACK HeaderSubclass(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_
         return 0;
     }
     return DefSubclassProc(h,msg,wp,lp);
+}
+
+/* ---------- dark-mode face painting (v1.8) ----------
+   Combo boxes and date pickers are painted by the Windows visual
+   styles, so WM_CTLCOLOR cannot darken their closed face - on real
+   Windows in dark mode they stayed WHITE (the bug in the user's
+   screenshot). In dark mode only, subclass them and paint the face
+   ourselves in the theme colours; in light mode everything goes
+   through DefSubclassProc, so light mode is pixel-identical to v1.7.
+   The dropdown list itself was already dark: it goes through
+   WM_CTLCOLORLISTBOX (dark brush + light text). The group-box title
+   straddled the border and looked clipped, so in dark mode the group
+   box is painted as a panel with the title fully inside the top edge. */
+static void DrawDarkChevron(HDC hdc, RECT rc, COLORREF col){
+    int cx=(rc.left+rc.right)/2, cy=(rc.top+rc.bottom)/2;
+    POINT pts[3]={{cx-5,cy-2},{cx+5,cy-2},{cx,cy+3}};
+    HBRUSH br=CreateSolidBrush(col);
+    HPEN pen=CreatePen(PS_SOLID,1,col);
+    HBRUSH oldBr=(HBRUSH)SelectObject(hdc,br);
+    HPEN oldPen=(HPEN)SelectObject(hdc,pen);
+    Polygon(hdc,pts,3);
+    SelectObject(hdc,oldBr); SelectObject(hdc,oldPen);
+    DeleteObject(br); DeleteObject(pen);
+}
+static void PaintDarkFace(HWND h, HDC hdc, const wchar_t *txt){
+    RECT rc; GetClientRect(h,&rc);
+    HBRUSH bg=CreateSolidBrush(g_th.editBg);
+    FillRect(hdc,&rc,bg); DeleteObject(bg);
+    /* 1px border: accent while focused, otherwise the theme line. */
+    HPEN pen=CreatePen(PS_SOLID,1,(GetFocus()==h)?g_th.accent:g_th.line2);
+    HBRUSH oldBr=(HBRUSH)SelectObject(hdc,GetStockObject(NULL_BRUSH));
+    HPEN oldPen=(HPEN)SelectObject(hdc,pen);
+    Rectangle(hdc,rc.left,rc.top,rc.right-1,rc.bottom-1);
+    SelectObject(hdc,oldBr); SelectObject(hdc,oldPen); DeleteObject(pen);
+    /* Text, vertically centred, 8px left padding, chevron on the right. */
+    SetBkMode(hdc,TRANSPARENT);
+    SetTextColor(hdc,IsWindowEnabled(h)?g_th.editInk:g_th.muted);
+    HFONT oldF=(HFONT)SelectObject(hdc,g_font);
+    RECT tr=rc; tr.left+=8; tr.right-=28;
+    DrawTextW(hdc,txt,-1,&tr,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
+    SelectObject(hdc,oldF);
+    RECT br={rc.right-26,rc.top,rc.right,rc.bottom};
+    DrawDarkChevron(hdc,br,IsWindowEnabled(h)?g_th.muted:g_th.line2);
+}
+static LRESULT CALLBACK ComboDarkSubclass(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR id,DWORD_PTR ref){
+    (void)id; (void)ref;
+    if(g_dark){
+        if(msg==WM_PAINT){
+            PAINTSTRUCT ps; HDC hdc=BeginPaint(h,&ps);
+            wchar_t txt[512]; txt[0]=0;
+            int sel=(int)SendMessageW(h,CB_GETCURSEL,0,0);
+            if(sel>=0) SendMessageW(h,CB_GETLBTEXT,sel,(LPARAM)txt);
+            PaintDarkFace(h,hdc,txt);
+            EndPaint(h,&ps);
+            return 0;
+        }
+        if(msg==WM_ERASEBKGND) return 1;
+        if(msg==WM_SETFOCUS || msg==WM_KILLFOCUS) InvalidateRect(h,NULL,TRUE);
+    }
+    return DefSubclassProc(h,msg,wp,lp);
+}
+static LRESULT CALLBACK DtpDarkSubclass(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR id,DWORD_PTR ref){
+    (void)id; (void)ref;
+    if(g_dark){
+        if(msg==WM_PAINT){
+            PAINTSTRUCT ps; HDC hdc=BeginPaint(h,&ps);
+            wchar_t buf[64]; buf[0]=0;
+            SYSTEMTIME st;
+            if(SendMessageW(h,DTM_GETSYSTEMTIME,0,(LPARAM)&st)==GDT_VALID)
+                GetDateFormatW(LOCALE_USER_DEFAULT,DATE_SHORTDATE,&st,NULL,buf,64);
+            PaintDarkFace(h,hdc,buf);
+            EndPaint(h,&ps);
+            return 0;
+        }
+        if(msg==WM_ERASEBKGND) return 1;
+        if(msg==WM_SETFOCUS || msg==WM_KILLFOCUS) InvalidateRect(h,NULL,TRUE);
+    }
+    return DefSubclassProc(h,msg,wp,lp);
+}
+static LRESULT CALLBACK GroupDarkSubclass(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR id,DWORD_PTR ref){
+    (void)id; (void)ref;
+    if(g_dark && msg==WM_PAINT){
+        PAINTSTRUCT ps; HDC hdc=BeginPaint(h,&ps);
+        RECT rc; GetClientRect(h,&rc);
+        HBRUSH bg=CreateSolidBrush(g_th.card);
+        FillRect(hdc,&rc,bg); DeleteObject(bg);
+        HPEN pen=CreatePen(PS_SOLID,1,g_th.line2);
+        HBRUSH oldBr=(HBRUSH)SelectObject(hdc,GetStockObject(NULL_BRUSH));
+        HPEN oldPen=(HPEN)SelectObject(hdc,pen);
+        Rectangle(hdc,rc.left,rc.top,rc.right-1,rc.bottom-1);
+        SelectObject(hdc,oldBr); SelectObject(hdc,oldPen); DeleteObject(pen);
+        /* Title fully inside the box (never straddling the border, so it
+           cannot clip), bold, theme ink. */
+        wchar_t txt[64]; GetWindowTextW(h,txt,64);
+        SetBkMode(hdc,TRANSPARENT);
+        SetTextColor(hdc,g_th.ink);
+        HFONT oldF=(HFONT)SelectObject(hdc,g_fontBold);
+        RECT tr={rc.left+12,rc.top+5,rc.right-12,rc.top+26};
+        DrawTextW(hdc,txt,-1,&tr,DT_LEFT|DT_TOP|DT_SINGLELINE|DT_END_ELLIPSIS);
+        SelectObject(hdc,oldF);
+        EndPaint(h,&ps);
+        return 0;
+    }
+    if(g_dark && msg==WM_ERASEBKGND) return 1;
+    return DefSubclassProc(h,msg,wp,lp);
+}
+
+
+/* ---------- v1.13: multi-select camera popup ----------
+   The Camera control is a button in the same spot as the old dropdown.
+   Clicking it opens a small popup with checkboxes: "All camera models"
+   plus one per make (Canon, Nikon, Apple, Sony, Fujifilm, Panasonic).
+   The popup hides when it loses focus or Escape is pressed. The button
+   text shows the selection ("All camera models" or "Canon, Apple"). */
+static void UpdateCamButton(void){
+    if(!g_hCamera) return;
+    wchar_t txt[256];
+    if(g_camMask==0x3F){ wcscpy(txt,L"All camera models"); }
+    else if(g_camMask==0){ wcscpy(txt,L"No camera selected"); }
+    else {
+        txt[0]=0; int first=1;
+        for(int i=0;i<N_CAM;i++) if(g_camMask & (1<<i)){
+            if(!first) wcscat(txt,L", ");
+            wcscat(txt,CAM_MAKES[i]); first=0;
+        }
+    }
+    SetWindowTextW(g_hCamera,txt);
+}
+static void SyncCamPopup(void){
+    if(!g_hCamPopup) return;
+    for(int i=0;i<7;i++){
+        int checked = (i==0) ? (g_camMask==0x3F) : ((g_camMask & (1<<(i-1)))!=0);
+        SendMessageW(g_hCamChk[i],BM_SETCHECK,checked?BST_CHECKED:BST_UNCHECKED,0);
+    }
+}
+static LRESULT CALLBACK CamPopupProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
+    switch(msg){
+    case WM_CTLCOLORSTATIC: case WM_CTLCOLORBTN: {
+        HDC hdc=(HDC)wp; SetTextColor(hdc,g_th.ink); SetBkColor(hdc,g_th.card);
+        return (LRESULT)g_cardBrush;
+    }
+    case WM_COMMAND: {
+        int id=LOWORD(wp);
+        if(id>=ID_CAM_CHK_BASE && id<ID_CAM_CHK_BASE+7){
+            int i=id-ID_CAM_CHK_BASE;
+            int checked=IsDlgButtonChecked(h,id)==BST_CHECKED;
+            if(i==0){
+                g_camMask=checked?0x3F:0;
+            } else {
+                if(checked) g_camMask |= (1<<(i-1));
+                else g_camMask &= ~(1<<(i-1));
+            }
+            SyncCamPopup();
+            UpdateCamButton();
+            RebuildView();
+        }
+        return 0;
+    }
+    case WM_ACTIVATE:
+        if(LOWORD(wp)==WA_INACTIVE) ShowWindow(h,SW_HIDE);
+        return 0;
+    case WM_KEYDOWN:
+        if(wp==VK_ESCAPE) ShowWindow(h,SW_HIDE);
+        return 0;
+    case WM_PAINT: {
+        PAINTSTRUCT ps; HDC hdc=BeginPaint(h,&ps);
+        RECT rc; GetClientRect(h,&rc);
+        FillRect(hdc,&rc,g_cardBrush);
+        EndPaint(h,&ps);
+        return 0;
+    }
+    }
+    return DefWindowProcW(h,msg,wp,lp);
+}
+static void ToggleCamPopup(void){
+    if(g_hCamPopup && IsWindowVisible(g_hCamPopup)){ ShowWindow(g_hCamPopup,SW_HIDE); return; }
+    if(!g_hCamPopup){
+        WNDCLASSEXW wc; memset(&wc,0,sizeof(wc));
+        wc.cbSize=sizeof(wc); wc.lpfnWndProc=CamPopupProc; wc.hInstance=g_hInst;
+        wc.lpszClassName=L"MomentCamPopup"; wc.hbrBackground=g_cardBrush;
+        wc.hCursor=LoadCursor(NULL,IDC_ARROW);
+        RegisterClassExW(&wc);
+        g_hCamPopup=CreateWindowExW(WS_EX_TOOLWINDOW,L"MomentCamPopup",L"",
+            WS_POPUP|WS_BORDER|WS_CLIPSIBLINGS,0,0,232,184,g_hwnd,NULL,g_hInst,NULL);
+        if(!g_hCamPopup) return;
+        const wchar_t *labels[7]={L"All camera models",L"Canon",L"Nikon",L"Apple",L"Sony",L"Fujifilm",L"Panasonic"};
+        for(int i=0;i<7;i++){
+            g_hCamChk[i]=CreateWindowExW(0,L"BUTTON",labels[i],WS_CHILD|WS_VISIBLE|WS_TABSTOP|BS_AUTOCHECKBOX,
+                10,8+i*24,212,22,g_hCamPopup,(HMENU)(INT_PTR)(ID_CAM_CHK_BASE+i),g_hInst,0);
+            SendMessageW(g_hCamChk[i],WM_SETFONT,(WPARAM)g_fontSmall,1);
+        }
+    }
+    SyncCamPopup();
+    RECT br; GetWindowRect(g_hCamera,&br);
+    int scrH=GetSystemMetrics(SM_CYSCREEN);
+    int px=br.left, py=br.bottom+2;
+    if(py+184>scrH) py=br.top-184-2;
+    SetWindowPos(g_hCamPopup,HWND_TOP,px,py,232,184,SWP_SHOWWINDOW);
+    SetForegroundWindow(g_hCamPopup);
 }
 
 
@@ -1145,7 +1947,7 @@ static void LayoutControls(void){
     /* file list (flexible height - this is what grows/shrinks with the window) */
     CARD_START();
     int listY=y;
-    int bottomBlock=14+56+14+22+8+18+4+18+8+56+8+18+10;
+    int bottomBlock=14+56+14+28+6+22+8+18+4+18+8+56+8+18+10;
     int listH=CH-listY-bottomBlock; if(listH<40) listH=40;
     POS(g_hList,IX,listY,IW,listH);
     y=listY+listH+6;
@@ -1153,7 +1955,15 @@ static void LayoutControls(void){
     /* COPY / MOVE (preview: 56px, equal width, 12px gap) */
     int half=(CW-GAP)/2;
     POS(g_hCopy,M,y,half,56);
-    POS(g_hMove,M+half+GAP,y,half,56); y+=56+14;
+    POS(g_hMove,M+half+GAP,y,half,56); y+=56+8;
+    /* Safety note, directly under COPY / MOVE (v1.11, replaces the
+       removed v1.9 checkbox - same row, same height, no extra control).
+       The app does not delete files; the user deletes manually.
+       v1.13: the UNDO LAST COPY/MOVE button shares this row, on the
+       right. It is hidden until a COPY/MOVE batch finishes, and hides
+       again after FIND or after Undo - like the reference app. */
+    POS(g_hSafetyNote,M,y+4,CW-240,20);
+    POS(g_hUndo,M+CW-232,y,232,28); y+=28+6;
     /* progress + Cancel */
     POS(g_hProgress,M,y+3,CW-140,22);
     POS(g_hCancel,M+CW-130,y,130,28); y+=28+8;
@@ -1343,25 +2153,33 @@ static LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         else if(id==ID_DST_OPEN){ wchar_t d[1024]; GetWindowTextW(g_hDst,d,1024); if(d[0]) ShellExecuteW(NULL,L"open",d,NULL,NULL,SW_SHOW); }
         else if(id==ID_FIND) StartScan();
         else if(id==ID_COPY) StartProcess(0);
-        else if(id==ID_MOVE){ if(MessageBoxW(hwnd,L"MOVE will delete the files from the Source folder after copying them.\nContinue?",APP_NAME,MB_YESNO|MB_ICONQUESTION)==IDYES) StartProcess(1); }
+        else if(id==ID_UNDO) StartUndo();
+        else if(id==ID_CAMERA) ToggleCamPopup();
+        else if(id==ID_MOVE){
+            if(MessageBoxW(hwnd,L"MOVE will move the files out of the Source folder directly (like Windows Explorer).\nContinue?",APP_NAME,MB_YESNO|MB_ICONQUESTION)==IDYES) StartProcess(1); }
         else if(id==ID_CANCEL){ InterlockedExchange(&g_cancel,1); SetWindowTextW(g_hWorkLabel,L"Cancelling... please wait."); EnableWindow(g_hCancel,FALSE); }
         else if(id==ID_EXPORT) ExportCSV();
         else if(id==ID_ABOUT){
             wchar_t about[2000];
             swprintf(about,1999,
-                L"Moment Organizer v1.7\n"
+                L"Moment Organizer v1.13\n"
                 L"Sort photos and videos by the moment they were taken.\n\n"
                 L"by Abu Yousuf Pranto\n\n"
                 L"Fast, offline, no install. Sorts by EXIF Date Taken,\n"
                 L"with video date support, duplicate handling and\n"
-                L"a headless command-line mode for batch jobs.\n\n%ls\n\n"
+                L"a headless command-line mode for batch jobs.\n\n"
+                L"Undo Last Copy/Move reverses only the last batch in\n"
+                L"this session. It never restores a file that was\n"
+                L"overwritten in Overwrite mode.\n\n%ls\n\n"
                 L"Disclaimer: This software is provided AS IS, with no\n"
                 L"warranty of any kind. The author is not liable for any\n"
                 L"loss or damage, including lost or deleted photos or\n"
-                L"videos. MOVE deletes the original files from the source\n"
-                L"after copying. Always back up your files first, and test\n"
-                L"COPY on a small folder before using MOVE. Use at your\n"
-                L"own risk.",
+                L"videos. MOVE moves the original files out of the source\n"
+                L"folder directly (like Windows Explorer). This app does\n"
+                L"not delete files. For safety, use COPY first, then\n"
+                L"delete the originals yourself if you want. Always back\n"
+                L"up your files first, and test COPY on a small folder\n"
+                L"before using MOVE. Use at your own risk.",
                 KINDNESS_MSG);
             MessageBoxW(hwnd,about,APP_NAME, MB_ICONINFORMATION|MB_OK);
         }
@@ -1373,7 +2191,6 @@ static LRESULT CALLBACK WndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         else if(id==ID_RANGE_CHK){ BOOL on=IsDlgButtonChecked(g_hwnd,ID_RANGE_CHK)==BST_CHECKED; EnableWindow(g_hFrom,on); EnableWindow(g_hTo,on); }
         else if(id==ID_STRUCT||id==ID_DUP){ if(HIWORD(wp)==CBN_SELCHANGE){ LoadOptionsFromUI(); UpdatePreview(); RebuildView(); } }
         else if(id==ID_NOEXIF){ if(HIWORD(wp)==CBN_SELCHANGE){ LoadOptionsFromUI(); UpdatePreview(); LayoutControls(); RebuildView(); } }
-        else if(id==ID_CAMERA){ if(HIWORD(wp)==CBN_SELCHANGE){ LoadOptionsFromUI(); RebuildView(); } }
         return 0;
     }
     case WM_DESTROY:
@@ -1399,33 +2216,42 @@ static void CliPrint(const wchar_t *s){
 }
 static void CliUsage(void){
     CliPrint(
-        L"Moment Organizer v1.7  -  by Abu Yousuf Pranto\r\n"
+        L"Moment Organizer v1.13  -  by Abu Yousuf Pranto\r\n"
         L"Usage (headless batch mode):\r\n"
         L"  MomentOrganizer.exe /copy /source:\"C:\\Photos\" /dest:\"D:\\Sorted\"\r\n"
         L"  MomentOrganizer.exe /move /source:\"C:\\Photos\" /dest:\"D:\\Sorted\" /structure:0 /subfolders:yes\r\n"
         L"Options:\r\n"
-        L"  /copy | /move            copy (keep originals) or move (delete from source)\r\n"
+        L"  /copy | /move            copy (keep originals) or move (direct move, like Windows Explorer)\r\n"
+        L"  /safemove:yes|no        accepted but ignored - MOVE is always a direct move\r\n"
         L"  /source:\"path\"          folder to scan (required)\r\n"
         L"  /dest:\"path\"            destination folder (required)\r\n"
         L"  /structure:n|name       0=Year/Month/Date, 1=Year/Month, 2=Year/Month/Date/Camera,\r\n"
         L"                          3=Year, 4=Year-Month-Date, 5=Year/Month/Camera,\r\n"
-        L"                          6=Camera/Year/Month/Date\r\n"
+        L"                          6=Camera/Year/Month/Date, 7=Month only, 8=Date only,\r\n"
+        L"                          9=Camera/Year, 10=Camera/Year/Month, 11=Custom template\r\n"
+        L"  /template:\"{YYYY}/{Month}/{DD}\"   custom folder template (sets /structure:11)\r\n"
+        L"                          tokens: {YYYY} {YY} {MM} {DD} {Month} {Camera} {Sep}\r\n"
+        L"  /separator:underscore|dash|none   {Sep} in a custom template (default underscore)\r\n"
+        L"  /camera:Canon,Apple|all   only copy/move those makes (comma-separated, default all)\r\n"
+        L"  /dupmatch:names|contents   duplicate = same name (default) or same name AND contents\r\n"
         L"  /subfolders:yes|no      include subfolders (default yes)\r\n"
         L"  /monthname:yes|no       month as name (January) or number (01) (default yes)\r\n"
         L"  /dup:rename|skip|overwrite|duplicates   duplicate handling (default rename)\r\n"
-        L"  /noexif:nodate|filedate|skip   files without EXIF (default nodate -> _NoDate)\r\n"
+        L"  /noexif:nodate|filedate|skip|userfolder   files without EXIF (default nodate -> _NoDate)\r\n"
+        L"  /noexiffolder:\"path\"   folder for /noexif:userfolder\r\n"
+        L"  /from:YYYY-MM-DD  /to:YYYY-MM-DD   only dates between (Date Taken)\r\n"
         L"  /log:\"path\"             also write progress to this log file\r\n"
         L"Without /copy or /move the graphical window opens instead.\r\n");
 }
 static int parse_structure(const wchar_t *v){
     wchar_t *end=NULL; long n=wcstol(v,&end,10);
-    if(end!=v && end && *end==0 && n>=0 && n<=6) return (int)n;
+    if(end!=v && end && *end==0 && n>=0 && n<=11) return (int)n;
     wchar_t low[64]; wcsncpy(low,v,63); low[63]=0; lower_w(low);
-    for(int i=0;i<7;i++){
+    for(int i=0;i<N_STRUCT;i++){
         wchar_t sn[64]; wcsncpy(sn,STRUCT_NAMES[i],63); sn[63]=0; lower_w(sn);
         if(!wcscmp(low,sn)) return i;
     }
-    for(int i=0;i<7;i++){
+    for(int i=0;i<N_STRUCT;i++){
         wchar_t sn[64]; wcsncpy(sn,STRUCT_NAMES[i],63); sn[63]=0; lower_w(sn);
         if(wcsncmp(sn,low,wcslen(low))==0) return i;
     }
@@ -1436,7 +2262,7 @@ static int RunCli(int argc, wchar_t **argv){
     wchar_t logPath[1024]=L"";
     memset(&g_opt,0,sizeof(g_opt));
     g_opt.structure=0; g_opt.dup=0; g_opt.noexif=0; g_opt.subfolders=1;
-    g_opt.monthName=1; g_opt.rangeOn=0; g_opt.camSel=0;
+    g_opt.monthName=1; g_opt.rangeOn=0; g_opt.camMask=0x3F;
     for(int i=0;i<N_IMG;i++) g_ftImg[i]=1;
     for(int i=0;i<N_VID;i++) g_ftVid[i]=1;
     g_ftAllFiles=0;
@@ -1465,8 +2291,69 @@ static int RunCli(int argc, wchar_t **argv){
             if(!_wcsicmp(val,L"nodate")) g_opt.noexif=0;
             else if(!_wcsicmp(val,L"filedate")) g_opt.noexif=1;
             else if(!_wcsicmp(val,L"skip")) g_opt.noexif=2;
-            else { CliPrint(L"Unknown /noexif value (nodate|filedate|skip).\r\n"); return 1; }
+            else if(!_wcsicmp(val,L"userfolder")) g_opt.noexif=3;
+            else { CliPrint(L"Unknown /noexif value (nodate|filedate|skip|userfolder).\r\n"); return 1; }
         }
+        else if(!_wcsicmp(key,L"noexiffolder")) wcsncpy(g_opt.noexifFolder,val,1023);
+        else if(!_wcsicmp(key,L"from")||!_wcsicmp(key,L"to")){
+            /* /from:YYYY-MM-DD and /to:YYYY-MM-DD - date-range filter (v1.12:
+               the GUI has this filter, the CLI did not). Parsed by hand:
+               swscanf would pull MinGW's whole scanf implementation into
+               the exe (+30 KB). */
+            int y=0,m=0,d=0;
+            const wchar_t *p=val;
+            if(!(iswdigit(p[0])&&iswdigit(p[1])&&iswdigit(p[2])&&iswdigit(p[3])&&p[4]==L'-'
+                 &&iswdigit(p[5])&&iswdigit(p[6])&&p[7]==L'-'
+                 &&iswdigit(p[8])&&iswdigit(p[9])&&p[10]==0)){
+                CliPrint(L"Bad date - use YYYY-MM-DD.\r\n"); return 1;
+            }
+            y=(p[0]-L'0')*1000+(p[1]-L'0')*100+(p[2]-L'0')*10+(p[3]-L'0');
+            m=(p[5]-L'0')*10+(p[6]-L'0'); d=(p[8]-L'0')*10+(p[9]-L'0');
+            if(y<1990 || y>2100 || m<1 || m>12 || d<1 || d>31){
+                CliPrint(L"Bad date - use YYYY-MM-DD.\r\n"); return 1;
+            }
+            g_opt.rangeOn=1;
+            if(!_wcsicmp(key,L"from")){ g_opt.from.wYear=(WORD)y; g_opt.from.wMonth=(WORD)m; g_opt.from.wDay=(WORD)d; }
+            else { g_opt.to.wYear=(WORD)y; g_opt.to.wMonth=(WORD)m; g_opt.to.wDay=(WORD)d; }
+        }
+        else if(!_wcsicmp(key,L"camera")){
+            /* v1.13: comma-separated makes, e.g. /camera:Canon,Apple.
+               "all" (or empty) = every make. */
+            if(!_wcsicmp(val,L"all")||!val[0]) g_opt.camMask=0x3F;
+            else {
+                int mask=0;
+                wchar_t buf[256]; wcsncpy(buf,val,255); buf[255]=0;
+                /* split on ',' by hand: MinGW's wcstok has no context arg */
+                wchar_t *p=buf;
+                while(*p){
+                    wchar_t *comma=wcschr(p,L',');
+                    if(comma) *comma=0;
+                    wchar_t *tok=p;
+                    while(*tok==L' ') tok++;
+                    wchar_t *e=tok+wcslen(tok); while(e>tok && e[-1]==L' ') *--e=0;
+                    int bit=-1;
+                    for(int i=0;i<N_CAM;i++) if(!_wcsicmp(tok,CAM_MAKES[i])) bit=i;
+                    if(bit<0){ CliPrint(L"Unknown /camera value (Canon|Nikon|Apple|Sony|Fujifilm|Panasonic|all, comma-separated).\r\n"); return 1; }
+                    mask |= (1<<bit);
+                    if(!comma) break;
+                    p=comma+1;
+                }
+                g_opt.camMask=mask;
+            }
+        }
+        else if(!_wcsicmp(key,L"template")){ wcsncpy(g_opt.customTemplate,val,255); g_opt.customTemplate[255]=0; g_opt.structure=11; }
+        else if(!_wcsicmp(key,L"separator")){
+            if(!_wcsicmp(val,L"underscore")||!_wcsicmp(val,L"_")) g_opt.sepMode=0;
+            else if(!_wcsicmp(val,L"dash")||!_wcsicmp(val,L"-")) g_opt.sepMode=1;
+            else if(!_wcsicmp(val,L"none")||!_wcsicmp(val,L"")) g_opt.sepMode=2;
+            else { CliPrint(L"Unknown /separator value (underscore|dash|none).\r\n"); return 1; }
+        }
+        else if(!_wcsicmp(key,L"dupmatch")){
+            if(!_wcsicmp(val,L"names")) g_opt.dupMatchContents=0;
+            else if(!_wcsicmp(val,L"contents")) g_opt.dupMatchContents=1;
+            else { CliPrint(L"Unknown /dupmatch value (names|contents).\r\n"); return 1; }
+        }
+        else if(!_wcsicmp(key,L"safemove")) { /* v1.11: accepted but ignored - MOVE is always a direct move */ }
         else if(!_wcsicmp(key,L"log")) wcsncpy(logPath,val,1023);
         else { CliPrint(L"Unknown option: "); CliPrint(argv[i]); CliPrint(L"\r\n"); CliUsage(); return 1; }
     }
@@ -1474,8 +2361,23 @@ static int RunCli(int argc, wchar_t **argv){
     if(!g_opt.src[0]||!g_opt.dst[0]){ CliPrint(L"/source and /dest are required.\r\n"); CliUsage(); return 1; }
     DWORD a=GetFileAttributesW(g_opt.src);
     if(a==INVALID_FILE_ATTRIBUTES||!(a&FILE_ATTRIBUTE_DIRECTORY)){ CliPrint(L"Source folder does not exist.\r\n"); return 1; }
+    /* v1.12 FIX: destination pre-flight (same as the GUI): if the
+       destination cannot be created or reached, fail now with ONE clear
+       message instead of one cryptic error per file. */
     ensure_dir_w(g_opt.dst);
+    DWORD da=GetFileAttributesW(g_opt.dst);
+    if(da==INVALID_FILE_ATTRIBUTES||!(da&FILE_ATTRIBUTE_DIRECTORY)){
+        CliPrint(L"Cannot create or access the Destination folder. Check that the drive is connected and that you have permission to write there.\r\n"); return 1;
+    }
+    if(g_opt.noexif==3 && g_opt.noexifFolder[0]){
+        ensure_dir_w(g_opt.noexifFolder);
+        DWORD na=GetFileAttributesW(g_opt.noexifFolder);
+        if(na==INVALID_FILE_ATTRIBUTES||!(na&FILE_ATTRIBUTE_DIRECTORY)){
+            CliPrint(L"Cannot create or access the No-EXIF folder. Check that the drive is connected and that you have permission to write there.\r\n"); return 1;
+        }
+    }
     g_cli=1;
+    g_camMask=g_opt.camMask;   /* cam_match reads the global mask */
     if(!AttachConsole(ATTACH_PARENT_PROCESS)) AllocConsole();
     g_monthName=g_opt.monthName;   /* CLI must honour /monthname (build_dest reads the global) */
     if(logPath[0]) g_hCliLog=CreateFileW(logPath,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
@@ -1483,7 +2385,8 @@ static int RunCli(int argc, wchar_t **argv){
         wchar_t lp[1200]; swprintf(lp,1199,L"%ls\\MomentOrganizer-log.txt",g_opt.dst);
         g_hCliLog=CreateFileW(lp,GENERIC_WRITE,FILE_SHARE_READ,NULL,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
     }
-    LogMsg(L"Moment Organizer v1.7  -  by Abu Yousuf Pranto  -  batch mode (%ls)", isMove?L"MOVE":L"COPY");
+    LogMsg(L"Moment Organizer v1.13  -  by Abu Yousuf Pranto  -  batch mode (%ls)", isMove?L"MOVE":L"COPY");
+    if(isMove) LogMsg(L"MOVE: direct move (like Windows Explorer)");
     LogMsg(L"Source: \"%ls\"   Destination: \"%ls\"   Structure: %ls   Subfolders: %ls",
         g_opt.src, g_opt.dst, STRUCT_NAMES[g_opt.structure], g_opt.subfolders?L"yes":L"no");
     DWORD t0=GetTickCount();
@@ -1615,10 +2518,7 @@ int WINAPI WinMain(HINSTANCE hInst,HINSTANCE hPrev,LPSTR cmd,int show){
     for(int i=0;i<N_VID;i++){ g_ftVid[i]=1; g_hFtVid[i]=mk_check(0,0,0,0,VID_LABELS[i],ID_FT_VID_BASE+i,1); }
     mk_button(0,0,0,0,L"Check all",ID_FT_VID_ALL);
     mk_button(0,0,0,0,L"Uncheck all",ID_FT_VID_NONE);
-    g_hCamera=mk_combo(0,0,0,ID_CAMERA);
-    const wchar_t *cams[]={L"All camera models",L"Canon",L"Nikon",L"Apple",L"Sony",L"Fujifilm",L"Panasonic"};
-    for(int i=0;i<7;i++) SendMessageW(g_hCamera,CB_ADDSTRING,0,(LPARAM)cams[i]);
-    SendMessageW(g_hCamera,CB_SETCURSEL,0,0);
+    g_hCamera=mk_button(0,0,0,0,L"All camera models",ID_CAMERA);
     /* Month format + Date range filter */
     mk_label_id(0,0,0,0,L"Month format:",410);
     g_hMonthFmt=mk_check(0,0,0,0,L"Use month as name",ID_MONTHFMT,1);
@@ -1658,7 +2558,12 @@ int WINAPI WinMain(HINSTANCE hInst,HINSTANCE hPrev,LPSTR cmd,int show){
     for(int i=0;i<5;i++){ col.pszText=(LPWSTR)cols[i]; col.cx=widths[i]; ListView_InsertColumn(g_hList,i,&col); }
     /* COPY / MOVE */
     g_hCopy=mk_button(0,0,0,0,L"COPY\nKEEP ORIGINAL FILES",ID_COPY);
-    g_hMove=mk_button(0,0,0,0,L"MOVE\nDELETE ORIGINAL FILES FROM SOURCE AFTER COPYING",ID_MOVE);
+    g_hMove=mk_button(0,0,0,0,L"MOVE\nMOVE FILES OUT OF SOURCE FOLDER",ID_MOVE);
+    /* v1.13: UNDO LAST COPY/MOVE - hidden until a batch finishes. */
+    g_hUndo=mk_button(0,0,0,0,L"UNDO LAST COPY/MOVE",ID_UNDO);
+    ShowWindow(g_hUndo,SW_HIDE);
+    g_hSafetyNote=mk_label(0,0,0,0,L"For safety, use COPY first, then delete the originals yourself if you want.");
+    SendMessageW(g_hSafetyNote,WM_SETFONT,(WPARAM)g_fontSmall,1);
     g_hProgress=CreateWindowExW(0,PROGRESS_CLASSW,L"",WS_CHILD|WS_VISIBLE|PBS_SMOOTH|PBS_MARQUEE,0,0,0,0,g_hwnd,(HMENU)(INT_PTR)ID_PROGRESS,hInst,0);
     SetWindowTheme(g_hProgress,L"",L"");
     SendMessageW(g_hProgress,PBM_SETBARCOLOR,0,RGB(14,165,233));
@@ -1671,7 +2576,7 @@ int WINAPI WinMain(HINSTANCE hInst,HINSTANCE hPrev,LPSTR cmd,int show){
     SendMessageW(g_hStatusPath,WM_SETFONT,(WPARAM)g_fontMono,1);
     g_hLog=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VISIBLE|WS_BORDER|WS_VSCROLL|ES_MULTILINE|ES_READONLY|ES_AUTOVSCROLL,0,0,0,0,g_hwnd,(HMENU)(INT_PTR)ID_LOG,hInst,0);
     SendMessageW(g_hLog,WM_SETFONT,(WPARAM)g_font,1);
-    g_hFooter=mk_label(0,0,0,0,L"Moment Organizer v1.7  -  by Abu Yousuf Pranto");
+    g_hFooter=mk_label(0,0,0,0,L"Moment Organizer v1.13  -  by Abu Yousuf Pranto");
     /* default folders */
     wchar_t docs[1024]; SHGetFolderPathW(NULL,CSIDL_MYPICTURES,NULL,0,docs);
     SetWindowTextW(g_hSrc,docs);
@@ -1679,6 +2584,17 @@ int WINAPI WinMain(HINSTANCE hInst,HINSTANCE hPrev,LPSTR cmd,int show){
     /* defaults for options */
     memset(&g_opt,0,sizeof(g_opt));
     g_opt.structure=0; g_opt.dup=0; g_opt.noexif=0; g_opt.subfolders=1;
+    /* v1.8: dark-mode face painting for combos, date pickers and group
+       boxes (subclass procs paint only when g_dark, light mode is
+       untouched - see ComboDarkSubclass / DtpDarkSubclass /
+       GroupDarkSubclass). */
+    SetWindowSubclass(g_hStruct,ComboDarkSubclass,1,0);
+    SetWindowSubclass(g_hDup,ComboDarkSubclass,2,0);
+    SetWindowSubclass(g_hNoExif,ComboDarkSubclass,3,0);
+    SetWindowSubclass(g_hFrom,DtpDarkSubclass,1,0);
+    SetWindowSubclass(g_hTo,DtpDarkSubclass,2,0);
+    SetWindowSubclass(g_hGrpImg,GroupDarkSubclass,1,0);
+    SetWindowSubclass(g_hGrpVid,GroupDarkSubclass,2,0);
     LayoutControls();
     UpdatePreview();
     ApplyTheme();

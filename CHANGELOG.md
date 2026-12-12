@@ -3,6 +3,173 @@
 All notable changes to Moment Organizer are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.13] — 2026-12-11
+
+### Added
+
+- **Undo Last Copy/Move.** After a COPY/MOVE batch finishes, an
+  "UNDO LAST COPY/MOVE" button appears next to the safety note (hidden
+  otherwise, hidden again after FIND or after Undo). It reverses only the
+  last batch, in the same session, from an in-memory journal: after COPY
+  it deletes the destination copies (skipped if missing or changed);
+  after MOVE it moves the files back to where they came from (skipped if
+  the original place is taken or the destination is missing). It never
+  restores a file overwritten in Overwrite mode.
+- **Multi-select camera models.** The Camera model dropdown is now a
+  button that opens a checkbox list (All camera models, Canon, Nikon,
+  Apple, Sony, Fujifilm, Panasonic). Any combination can be picked;
+  COPY/MOVE respect the selection. CLI: `/camera:Canon,Apple`
+  (comma-separated).
+- **Google Takeout JSON sidecar dates.** A photo with no EXIF but a
+  same-name `.json` sidecar (Google Takeout) is sorted by the JSON
+  `photoTakenTime` timestamp instead of the file date.
+- **Fuji RAF EXIF.** RAF files are now parsed (FUJIFILM header, embedded
+  JPEG EXIF) for Date Taken + camera model. Tested on a synthetic RAF;
+  a real RAF file from a Fujifilm camera has not been tested yet.
+
+### Changed
+
+- **Duplicate matching by contents is now byte-for-byte.**
+  `/dupmatch:contents` compares the two files byte for byte (streaming)
+  instead of comparing an FNV-1a hash.
+
+## [1.12] — 2026-12-11
+
+### Fixed
+
+- **Re-running COPY/MOVE on an already-sorted folder no longer renames
+  everything to `_1`.** A file whose destination path is exactly its own
+  path is now skipped as "already sorted" (tested: re-sorting the same
+  folder reports `SKIP (already sorted)` and creates no `_2` files).
+- **Camera filter:** the filter list had Apple and Sony swapped vs the
+  dropdown, so picking "Apple" filtered Sony photos and vice versa.
+  The filter now also limits what COPY/MOVE process, not just the list
+  shown (before, picking "Canon" and pressing COPY still copied every
+  file).
+- **HEIC/AVIF/WebP/CR3 EXIF dates are now read** (EXIF item /
+  WebP EXIF chunk) instead of falling back to the file date.
+- **Video dates:** MP4/MOV `mvhd` creation_time is UTC; it is now
+  converted to local time, so a video shot after midnight local time
+  lands in the right day's folder (tested: 00:30 Dhaka time now sorts
+  into February 10, not February 9).
+- **Destination pre-flight:** if the destination folder cannot be created
+  or reached, the run stops with one clear message instead of one cryptic
+  error per file. Same check for a user-defined No-EXIF folder.
+- **UNC paths:** `ensure_dir_w` no longer assumes a drive-letter path,
+  so `\\server\share\...` destinations can be created.
+- **Rename loop:** if all 9999 `_N` names are taken, the file is counted
+  as an error instead of being counted as renamed and then failing.
+- **Thread handle:** after a MOVE, the app no longer closes the handle of
+  the re-scan thread it just started.
+
+### Added
+
+- **CLI:** `/noexif:userfolder` + `/noexiffolder:"path"`, and
+  `/from:YYYY-MM-DD` + `/to:YYYY-MM-DD` (date-range filter, previously
+  GUI-only).
+- **Feature parity re-check (free + paid):** 4 more folder structures —
+  Month only, Date only, Camera/Year, Camera/Year/Month (11 presets
+  total); CLI-only custom folder template `/template:"{YYYY}/{Month}/{DD}"`
+  with tokens `{YYYY}` `{YY}` `{MM}` `{DD}` `{Month}` `{Camera}` `{Sep}`
+  and `/separator:underscore|dash|none`; CLI `/camera:Canon|...|all` and
+  `/dupmatch:contents` (a same-named file counts as a duplicate only when
+  its contents match); GoPro `.thm`/`.lrv` companion files follow the
+  JPG/MP4 checkboxes. Still missing by design: Undo of the last batch
+  and multi-select camera models (both need a UI decision).
+
+### Tested
+
+- Wine 2026-12-11: CLI COPY 14/14, 0 errors; CLI direct MOVE 14/14,
+  0 errors (source empty); re-sort of the same folder skips in-place
+  files; video UTC test (v1.12 → Feb 10, v1.11 → Feb 9); CLI
+  `/noexif:userfolder` and `/from`/`/to` verified; bad-destination
+  pre-flight verified (one clear error, exit 1); parity: WebP EXIF and
+  fake-HEIC EXIF read correctly, structures 7–10 correct, custom
+  template correct, `/camera:Canon` copies Canon only,
+  `/dupmatch:contents` skips identical content; GUI launches, layout
+  matches the preview.
+
+## [1.11] — 2026-12-11
+
+### Fixed
+
+- **MOVE across drives (error 17).** `MoveFileExW` is now always called
+  with `MOVEFILE_COPY_ALLOWED`, so moving files between drives (e.g.
+  D: → E:) works like Windows Explorer instead of failing every file
+  with `ERROR_NOT_SAME_DEVICE` (code 17). Same-drive moves are still an
+  instant rename. Nothing else changed.
+- Tested (2026-12-11, Wine): CLI COPY 14/14 copied, 0 errors (source
+  intact); CLI direct MOVE 14/14 moved, 0 errors (source empty
+  afterwards, Unicode name `cafe_фото_照片.jpg` exact); GUI launches and
+  the kindness popup shows. Cross-drive itself cannot be truly tested in
+  Wine (one filesystem) — the fix is the documented Windows flag for
+  exactly error 17, and Abu's real D: → E: test is the real verification.
+
+## [1.10] — 2026-12-11
+
+### Changed
+
+- **Simplified MOVE — direct move only, no delete option.** The v1.9
+  safety checkbox ("COPY FIRST, THEN DELETE (EXTRA SAFETY)") is REMOVED
+  entirely. COPY copies only and the original stays in the source folder;
+  MOVE is a direct move only (`MoveFileExW`, like Windows Explorer). This
+  app does not delete files — there is no delete option anywhere. A small
+  note under the COPY / MOVE buttons (and in About) says: "For safety, use
+  COPY first, then delete the originals yourself if you want." The MOVE
+  button subtext now reads "MOVE FILES OUT OF SOURCE FOLDER". Batch mode:
+  `/safemove` is accepted but ignored. Nothing else changed.
+- Tested (2026-12-11, Wine): CLI COPY 14/14 copied, 0 errors (source
+  intact); CLI direct MOVE 14/14 moved, 0 errors (source empty
+  afterwards); GUI light and dark screenshots show no checkbox and the
+  safety note under COPY / MOVE, no white boxes in dark mode.
+
+## [1.9] — 2026-12-11
+
+### Added
+
+- **MOVE mode choice.** MOVE is now a direct move by default
+  (`MoveFileExW`, like Windows Explorer: same drive = instant rename,
+  cross-drive = Windows handles it). A checkbox directly under the COPY /
+  MOVE buttons, "COPY FIRST, THEN DELETE (EXTRA SAFETY)" (unticked by
+  default, all uppercase), switches MOVE back to copy first, verify
+  success, then delete the original. The MOVE confirm dialog now says
+  which mode will run. COPY is unchanged. Batch mode:
+  `/safemove:yes|no` (default no).
+- Tested (2026-12-11, Wine): CLI direct MOVE 14/14 moved, 0 errors
+  (source empty afterwards), CLI safe MOVE 14/14 moved, 0 errors, CLI
+  COPY 14/14 copied, 0 errors (source intact), direct MOVE with
+  `/dup:overwrite` 14/14, 0 errors; GUI FIND FILES found 14 (11 with
+  EXIF, 3 without); the checkbox shows in Light and Dark mode.
+
+## [1.8] — 2026-12-11
+
+### Fixed
+
+- **Dark mode fixed (no features removed, nothing taken away — only
+  the look).** On real Windows the dark theme was inconsistent: the
+  combo boxes (Folder Structure / Duplicates / No-EXIF / Camera model)
+  and the date-picker fields stayed white, because those controls are
+  painted by the Windows visual styles and ignore `WM_CTLCOLOR`; the
+  "Images"/"Videos" group-box titles sat on the border and looked
+  clipped. In dark mode only, the combos, date pickers and group boxes
+  are now subclassed and their faces painted by the app in the dark
+  theme colours (dark `#2c2c2c` background, light `#f3f3f3` text, dark
+  chevron); group-box titles sit fully inside the box. Light mode is
+  untouched — it still goes through the default themed painting.
+  On Windows 10/11 the themed controls also get the
+  `DarkMode_Explorer` theme (darkens combo buttons, checkbox glyphs
+  and scrollbars; ignored on Vista/7/8 and under Wine) and the title
+  bar gets the immersive dark-mode attribute (Win10 20H1+, loaded
+  dynamically so older Windows is unaffected). The month-calendar
+  popup of the date picker is drawn by Windows itself and stays light
+  — a Windows limitation; the field itself is dark.
+- Tested under Wine + Xvfb + Openbox (2026-12-11): dark main window,
+  dark combos, dark date pickers, dark open combo dropdown, "Images" /
+  "Videos" titles fully visible, dark list rows; light mode unchanged
+  from v1.7. GUI FIND FILES found 14 (11 with EXIF, 3 without) under
+  a UTF-8 locale; CLI batch test 14/14 copied, 0 errors, Unicode name
+  exact. Everything else identical to v1.7.
+
 ## [1.7] — 2026-12-11
 
 ### Added
