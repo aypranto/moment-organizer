@@ -1,0 +1,112 @@
+# Moment Organizer — verifiable automated build (SignPath requirement)
+#
+# Builds BOTH architectures from source on every run, exactly as
+# docs/BUILD.md describes, and uploads the three release files as
+# workflow artifacts:
+#   MomentOrganizer-v<version>-64bit.exe
+#   MomentOrganizer-v<version>-32bit.exe
+#   MomentOrganizer-Setup-v<version>-combined.exe
+#
+# This workflow does NOT create a GitHub release (releases are made
+# manually, so there are never duplicate releases) and does NOT sign
+# anything yet. The SignPath step at the bottom stays disabled until
+# SignPath Foundation approves the project; see docs/SIGNPATH.md.
+#
+# Icon: generated in CI from the committed logo
+# (assets/MomentOrganizer-logo.png) with tools/make-icon.py, so the
+# build never depends on a pre-built binary icon.
+
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  VERSION: "1.13"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MinGW-w64, NSIS and Pillow
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 nsis python3-pil
+
+      - name: Generate icon from committed logo
+        run: |
+          cp assets/MomentOrganizer-logo.png MomentOrganizer-logo.png
+          python3 tools/make-icon.py MomentOrganizer-logo.png MomentOrganizer.ico
+          ls -l MomentOrganizer-logo.png MomentOrganizer.ico
+
+      - name: Build 64-bit exe
+        run: |
+          x86_64-w64-mingw32-windres -DMO_MANIFEST='"MomentOrganizer-amd64.manifest"' MomentOrganizer.rc -O coff -o MomentOrganizer.res
+          x86_64-w64-mingw32-gcc -O2 -mwindows -o "MomentOrganizer-v${VERSION}-64bit.exe" src/PhotoSorterPro.c MomentOrganizer.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+          x86_64-w64-mingw32-strip "MomentOrganizer-v${VERSION}-64bit.exe"
+
+      - name: Build 32-bit exe
+        run: |
+          i686-w64-mingw32-windres -DMO_MANIFEST='"MomentOrganizer-x86.manifest"' MomentOrganizer.rc -O coff -o MomentOrganizer-32.res
+          i686-w64-mingw32-gcc -O2 -mwindows -o "MomentOrganizer-v${VERSION}-32bit.exe" src/PhotoSorterPro.c MomentOrganizer-32.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+          i686-w64-mingw32-strip "MomentOrganizer-v${VERSION}-32bit.exe"
+
+      - name: Build combined installer
+        run: |
+          makensis MomentOrganizer-Setup.nsi
+          mv MomentOrganizer-Setup.exe "MomentOrganizer-Setup-v${VERSION}-combined.exe"
+
+      - name: Verify artifacts
+        run: |
+          file "MomentOrganizer-v${VERSION}-64bit.exe" "MomentOrganizer-v${VERSION}-32bit.exe" "MomentOrganizer-Setup-v${VERSION}-combined.exe"
+          ls -l "MomentOrganizer-v${VERSION}-64bit.exe" "MomentOrganizer-v${VERSION}-32bit.exe" "MomentOrganizer-Setup-v${VERSION}-combined.exe"
+          sha256sum "MomentOrganizer-v${VERSION}-64bit.exe" "MomentOrganizer-v${VERSION}-32bit.exe" "MomentOrganizer-Setup-v${VERSION}-combined.exe"
+
+      - name: Upload unsigned artifacts
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: moment-organizer-unsigned
+          path: |
+            MomentOrganizer-v${{ env.VERSION }}-64bit.exe
+            MomentOrganizer-v${{ env.VERSION }}-32bit.exe
+            MomentOrganizer-Setup-v${{ env.VERSION }}-combined.exe
+          if-no-files-found: error
+
+      # --- SignPath signing: DISABLED until approval -------------------
+      # Enable only after SignPath Foundation approves the project:
+      #   1. Create the organization/project/artifact configuration in
+      #      the SignPath dashboard (manual approval per release).
+      #   2. Add secrets SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID.
+      #   3. Set repository variable SIGNPATH_ENABLED to "true".
+      # Until then this step is skipped and the unsigned build above is
+      # the verifiable-build proof. Verify the action inputs against
+      # the current SignPath GitHub Actions documentation at enable time.
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        uses: signpath/github-action@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: moment-organizer
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: release-files
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Upload signed artifacts
+        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: moment-organizer-signed
+          path: signed/
+          if-no-files-found: error
