@@ -37,13 +37,19 @@ MOVE on your only copy. Use this app at your own risk.
 Get the latest release from
 [Releases](https://github.com/aypranto/moment-organizer/releases):
 
-- **`MomentOrganizer-Setup.exe`** — installer (recommended). Installs to
+- **`MomentOrganizer-Setup-v1.13-combined.exe`** — installer
+  (recommended). One Setup for every PC: it detects whether Windows is
+  32-bit or 64-bit and installs the matching exe automatically to
   `Program Files\Moment Organizer`, adds Start Menu and Desktop shortcuts,
-  and registers an uninstaller in Add/Remove Programs.
-- **`MomentOrganizer.exe`** — portable, just double-click. No install.
+  and registers an uninstaller in Add/Remove Programs. You do not need
+  to know which Windows you have.
+- **`MomentOrganizer-v1.13-64bit.exe`** — portable for 64-bit Windows,
+  just double-click. No install.
+- **`MomentOrganizer-v1.13-32bit.exe`** — portable for 32-bit Windows,
+  just double-click. No install. (It also runs on 64-bit Windows.)
 
-Requires Windows Vista / 7 / 8 / 8.1 / 10 / 11 (64-bit). Windows XP and
-32-bit Windows are not supported. Verify the SHA256 hashes in the release
+Requires Windows Vista / 7 / 8 / 8.1 / 10 / 11, 32-bit or 64-bit.
+Windows XP is not supported. Verify the SHA256 hashes in the release
 notes before running a download.
 
 > **SmartScreen:** the binaries are unsigned until code signing is set up
@@ -82,6 +88,11 @@ notes before running a download.
   `/dupmatch:contents` compares the two files byte for byte instead of
   comparing a hash.
 - Nothing else changed: same approved layout, colours, texts, features.
+- **32-bit Windows support** (added after the first v1.13 release, same
+  version and features). The same source is now also built as a 32-bit
+  exe for 32-bit Vista / 7 / 8 / 8.1 / 10 / 11, and the installer is
+  combined: one Setup detects 32/64-bit Windows and installs the
+  matching exe. See Download above for which file to get.
 
 ## Features (v1.12)
 
@@ -262,9 +273,12 @@ small, medium and maximised views, plus the installer icon).
 See [docs/BUILD.md](docs/BUILD.md). Short version — cross-compile on Linux:
 
 ```text
-x86_64-w64-mingw32-windres MomentOrganizer.rc -O coff -o MomentOrganizer.res
-x86_64-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer.exe src/PhotoSorterPro.c MomentOrganizer.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
-x86_64-w64-mingw32-strip MomentOrganizer.exe
+x86_64-w64-mingw32-windres -DMO_MANIFEST='"MomentOrganizer-amd64.manifest"' MomentOrganizer.rc -O coff -o MomentOrganizer.res
+x86_64-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer-v1.13-64bit.exe src/PhotoSorterPro.c MomentOrganizer.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+x86_64-w64-mingw32-strip MomentOrganizer-v1.13-64bit.exe
+i686-w64-mingw32-windres -DMO_MANIFEST='"MomentOrganizer-x86.manifest"' MomentOrganizer.rc -O coff -o MomentOrganizer-32.res
+i686-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer-v1.13-32bit.exe src/PhotoSorterPro.c MomentOrganizer-32.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+i686-w64-mingw32-strip MomentOrganizer-v1.13-32bit.exe
 makensis MomentOrganizer-Setup.nsi
 ```
 

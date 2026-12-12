@@ -3,9 +3,18 @@
 All notable changes to Moment Organizer are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
-## [1.13] — 2026-12-11
+## [1.13] — 2026-12-11 (32-bit support added 2026-12-12, same version)
 
 ### Added
+
+- **32-bit Windows support.** The same v1.13 source is now also built as
+  a 32-bit (PE32) exe for 32-bit Windows Vista / 7 / 8 / 8.1 / 10 / 11,
+  with identical features. Each build embeds an architecture-specific
+  manifest (`amd64` / `x86`). The installer is now combined: one Setup
+  (`MomentOrganizer-Setup-v1.13-combined.exe`) detects whether Windows
+  is 32-bit or 64-bit and installs the matching exe; portable downloads
+  are `MomentOrganizer-v1.13-64bit.exe` and
+  `MomentOrganizer-v1.13-32bit.exe`. Previously 64-bit Windows only.
 
 - **Undo Last Copy/Move.** After a COPY/MOVE batch finishes, an
   "UNDO LAST COPY/MOVE" button appears next to the safety note (hidden

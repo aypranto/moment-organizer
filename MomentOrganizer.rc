@@ -3,7 +3,14 @@
 
 1 ICON "MomentOrganizer.ico"
 
-1 24 "MomentOrganizer.manifest"
+/* Manifest is architecture-specific: build with
+   -DMO_MANIFEST='"MomentOrganizer-amd64.manifest"' for the 64-bit exe
+   or -DMO_MANIFEST='"MomentOrganizer-x86.manifest"' for the 32-bit exe.
+   Default (no -D) is the arch-neutral MomentOrganizer.manifest. */
+#ifndef MO_MANIFEST
+#define MO_MANIFEST "MomentOrganizer.manifest"
+#endif
+1 24 MO_MANIFEST
 
 1 VERSIONINFO
 FILEVERSION 1,13,0,0

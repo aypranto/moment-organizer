@@ -127,9 +127,24 @@
    background worker threads (scan / copy / move never block the UI),
    progress with %, counts, elapsed + ETA, Cancel button, virtual list
    (growable array, metadata only, no thumbnails).
-   Build (Linux cross-compile):
-     x86_64-w64-mingw32-windres MomentOrganizer.rc -O coff -o MomentOrganizer.res
+   32-bit Windows support (added after v1.13, same version/features):
+   the same source also builds as a 32-bit (PE32, i686) exe for
+   32-bit Vista/7/8/8.1/10/11 - no code changes were needed (no
+   pointer-size assumptions; Interlocked/long formats are 32-bit safe;
+   the folder picker COM and HKCU registry settings work the same,
+   with the 32-bit build's settings under the WOW6432Node view when
+   run on 64-bit Windows). Each build embeds an architecture-specific
+   manifest (processorArchitecture amd64 / x86). The NSIS installer
+   is now combined: one Setup detects 32/64-bit Windows and installs
+   the matching exe (Program Files / Program Files (x86) accordingly).
+   Build (Linux cross-compile, 64-bit):
+     x86_64-w64-mingw32-windres -DMO_MANIFEST='"MomentOrganizer-amd64.manifest"' MomentOrganizer.rc -O coff -o MomentOrganizer.res
      x86_64-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer.exe src/PhotoSorterPro.c MomentOrganizer.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+     x86_64-w64-mingw32-strip MomentOrganizer.exe
+   Build (Linux cross-compile, 32-bit):
+     i686-w64-mingw32-windres -DMO_MANIFEST='"MomentOrganizer-x86.manifest"' MomentOrganizer.rc -O coff -o MomentOrganizer-32.res
+     i686-w64-mingw32-gcc -O2 -mwindows -o MomentOrganizer-32bit.exe src/PhotoSorterPro.c MomentOrganizer-32.res -lcomctl32 -lcomdlg32 -lshell32 -lole32 -luuid -lshlwapi -luxtheme
+     i686-w64-mingw32-strip MomentOrganizer-32bit.exe
    Build (on Windows, MinGW): same commands. */
 #define UNICODE
 #define _UNICODE
