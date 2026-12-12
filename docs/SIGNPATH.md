@@ -4,8 +4,8 @@ Moment Organizer is unsigned, so Windows SmartScreen warns on first run
 ("Windows protected your PC", publisher "Unknown publisher"). The free
 fix is **SignPath Foundation**: a non-profit that signs open-source
 projects for free. The signed exe/installer will show the publisher
-**"SignPath Foundation"** — not "Abu Yousuf Pranto" — but SmartScreen
-will trust it and the warning goes away as the signature is verified.
+**"SignPath Foundation"** — not "Abu Yousuf Pranto". SmartScreen
+reputation still builds gradually.
 
 ## Does this project qualify? (checklist)
 
@@ -17,30 +17,25 @@ will trust it and the warning goes away as the signature is verified.
       keys, no proprietary blobs in the build.
 - [x] **Project website / description** — the repo README describes what
       the app does, how to build it and how to download it.
-- [ ] **Maintainer identity** — Abu applies with his own GitHub account
-      (aypranto) and enables MFA on it (required by SignPath).
-- [ ] **SignPath application submitted** — see below. Not yet submitted.
+- [ ] **Maintainer identity** — MFA must be enabled for both SignPath
+      and the GitHub account (aypranto), as required by SignPath.
+- [x] **SignPath application submitted** — submitted on 12 December 2026;
+      awaiting SignPath Foundation's reply. No reference number was shown.
+- [x] **Code signing policy** — specified in the README, with team roles
+      and the privacy statement.
 
-## How to apply (Abu — about 10 minutes)
+## Status and next steps
 
-1. Go to <https://signpath.io/> and open the **Foundation** / free
-   open-source signing page. Read the eligibility rules there first.
-2. Sign in with GitHub as **aypranto** and make sure two-factor
-   authentication (MFA) is on for that account.
-3. Submit the project: repository URL
-   `https://github.com/aypranto/moment-organizer`, project name
-   "Moment Organizer", and a short description (use the README's first
-   paragraph). State that it is MIT-licensed and that you are the author.
-4. Wait for approval. SignPath reviews that the project is genuinely
-   open source. If they ask for changes, fix them and reply.
-5. Once approved, SignPath gives you an organization + project in their
+1. Wait for SignPath Foundation's reply to the application submitted on
+   12 December 2026. If they ask for changes, fix them and reply.
+2. Once approved, SignPath gives you an organization + project in their
    dashboard and an API token. Add it as a GitHub Actions secret named
    `SIGNPATH_API_TOKEN` in this repo
    (Settings → Secrets and variables → Actions → New repository secret).
-6. Enable the workflow in [`.github/workflows/signpath.yml`](../.github/workflows/signpath.yml)
+3. Enable the workflow in [`.github/workflows/signpath.yml`](../.github/workflows/signpath.yml)
    — it is already in the repo, marked to be enabled after approval.
    It signs the exe and the installer on every tagged release.
-7. Create a release (tag `v1.4.1` or the next version), let the workflow
+4. Create the next release, let the workflow
    run, and check the release assets are the signed files. Verify the
    signature on Windows (right-click → Properties → Digital Signatures).
 

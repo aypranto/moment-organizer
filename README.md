@@ -219,6 +219,18 @@ welcome — please keep UI strings ASCII-only and test your change.
 
 See [CHANGELOG.md](CHANGELOG.md).
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io),
+certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [Abu Yousuf Pranto](https://github.com/aypranto)
+- Approvers: [Abu Yousuf Pranto](https://github.com/aypranto)
+
+This program will not transfer any information to other networked systems
+unless specifically requested by the user or the person installing or
+operating it.
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Abu Yousuf Pranto.
