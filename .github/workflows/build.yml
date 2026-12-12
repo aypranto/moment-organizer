@@ -90,23 +90,23 @@ jobs:
       # Until then this step is skipped and the unsigned build above is
       # the verifiable-build proof. Verify the action inputs against
       # the current SignPath GitHub Actions documentation at enable time.
-      - name: Sign with SignPath
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        uses: signpath/github-action@v1
-        with:
-          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
-          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: moment-organizer
-          signing-policy-slug: release-signing
-          artifact-configuration-slug: release-files
-          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
-          wait-for-completion: true
-          output-artifact-directory: signed
-
-      - name: Upload signed artifacts
-        if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: moment-organizer-signed
-          path: signed/
-          if-no-files-found: error
+#       - name: Sign with SignPath
+#         if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+#         uses: signpath/github-action@v1
+#         with:
+#           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+#           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+#           project-slug: moment-organizer
+#           signing-policy-slug: release-signing
+#           artifact-configuration-slug: release-files
+#           github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+#           wait-for-completion: true
+#           output-artifact-directory: signed
+#
+#       - name: Upload signed artifacts
+#         if: ${{ vars.SIGNPATH_ENABLED == 'true' }}
+#         uses: actions/upload-artifact@v4
+#         with:
+#           name: moment-organizer-signed
+#           path: signed/
+#           if-no-files-found: error
