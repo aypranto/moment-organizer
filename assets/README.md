@@ -1,11 +1,8 @@
 # assets/
 
-Binary icon files live here after they are added via the GitHub web UI
-(see [docs/ASSETS.md](../docs/ASSETS.md)):
+- `MomentOrganizer-logo.png` — the 1600×1600 green folder logo
+  (white photo icon + white play button).
 
-- `MomentOrganizer.ico` — multi-size app/installer icon (green folder logo)
-- `MomentOrganizer-logo.png` — the 1600×1600 logo
-
-They are not in the initial commit because the publishing tool only
-uploads text files. The build expects `MomentOrganizer.ico` in the
-repository root — copy it there from this folder after uploading.
+The multi-size `MomentOrganizer.ico` is generated from this logo during
+the build with `tools/make-icon.py` (see [docs/ASSETS.md](../docs/ASSETS.md)
+and [docs/BUILD.md](../docs/BUILD.md)); it is not stored in the repository.

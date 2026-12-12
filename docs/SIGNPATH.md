@@ -17,8 +17,10 @@ reputation still builds gradually.
       keys, no proprietary blobs in the build.
 - [x] **Project website / description** — the repo README describes what
       the app does, how to build it and how to download it.
-- [ ] **Maintainer identity** — MFA must be enabled for both SignPath
-      and the GitHub account (aypranto), as required by SignPath.
+- [x] **GitHub MFA** — two-factor authentication (authenticator app)
+      enabled for the GitHub account (aypranto) on 12 December 2026.
+- [ ] **SignPath MFA** — enable MFA on the SignPath account once it
+      exists (after approval), as required by SignPath.
 - [x] **SignPath application submitted** — submitted on 12 December 2026;
       awaiting SignPath Foundation's reply. No reference number was shown.
 - [x] **Code signing policy** — specified in the README, with team roles
@@ -32,20 +34,25 @@ reputation still builds gradually.
    dashboard and an API token. Add it as a GitHub Actions secret named
    `SIGNPATH_API_TOKEN` in this repo
    (Settings → Secrets and variables → Actions → New repository secret).
-3. Enable the workflow in [`.github/workflows/signpath.yml`](../.github/workflows/signpath.yml)
-   — it is already in the repo, marked to be enabled after approval.
-   It signs the exe and the installer on every tagged release.
+3. Enable signing in [`.github/workflows/build.yml`](../.github/workflows/build.yml):
+   set the repository variable `SIGNPATH_ENABLED` to `true` (and add
+   the `SIGNPATH_ORGANIZATION_ID` secret). The build itself already
+   runs unsigned on manual dispatch and `v*` tags.
 4. Create the next release, let the workflow
    run, and check the release assets are the signed files. Verify the
    signature on Windows (right-click → Properties → Digital Signatures).
 
 ## What the workflow does
 
-On a new tag (`v*`), it builds the exe + installer exactly as in
-[BUILD.md](BUILD.md), then submits both files to SignPath for signing and
-uploads the signed files as the release assets. The workflow file contains
-the exact steps with comments; do not run it before SignPath approves the
-project — without the API token it will fail.
+`.github/workflows/build.yml` is the verifiable automated build: on an
+Ubuntu runner it generates the icon from the committed logo, builds the
+64-bit and 32-bit exes and the combined installer exactly as in
+[BUILD.md](BUILD.md), and uploads all three as workflow artifacts. It
+runs on manual dispatch and on `v*` tags and does not create a release.
+The SignPath signing step in the same workflow is conditional on the
+`SIGNPATH_ENABLED` repository variable and stays off until approval;
+once enabled it submits the built artifacts to SignPath (manual approval
+per release) and uploads the signed files as a separate artifact.
 
 ## If SignPath says no
 

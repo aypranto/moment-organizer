@@ -13,11 +13,16 @@ Vista / 7 / 8 / 8.1 / 10 / 11 respectively.
   the matching `windres` tools) and NSIS (`makensis`).
   - Debian/Ubuntu: `sudo apt install mingw-w64 nsis`
 - **On Windows:** MinGW-w64 (e.g. via MSYS2) and NSIS — same commands.
-- **Icon:** the green folder logo. The `.ico` / `.png` are binary and are
-  not stored in this repository; see [ASSETS.md](ASSETS.md). Without the
-  icon files, `windres` will fail — either add them first, or temporarily
-  comment out the `ICON` line in `MomentOrganizer.rc`. The manifest files
-  *are* in the repository.
+- **Icon:** the green folder logo, committed as
+  `assets/MomentOrganizer-logo.png`. Generate the `.ico` from it before
+  building (needs Pillow, `python3-pil` on Debian/Ubuntu):
+
+  ```text
+  cp assets/MomentOrganizer-logo.png MomentOrganizer-logo.png
+  python3 tools/make-icon.py MomentOrganizer-logo.png MomentOrganizer.ico
+  ```
+
+  The manifest files are in the repository root.
 
 ## Build the .exes
 
@@ -103,5 +108,19 @@ MomentOrganizer-amd64.manifest  # manifest for the 64-bit exe
 MomentOrganizer-x86.manifest    # manifest for the 32-bit exe
 MomentOrganizer-Setup.nsi       # NSIS script: combined 32/64-bit installer
 docs/                           # build, signing, assets and false-positive docs
-.github/workflows/              # CI / signing templates
+.github/workflows/build.yml    # verifiable CI build (both arches + installer)
+assets/MomentOrganizer-logo.png # logo; the .ico is generated from it
 ```
+
+## Automated build (GitHub Actions)
+
+`.github/workflows/build.yml` runs the exact commands above on an
+Ubuntu runner (MinGW-w64 + NSIS + Pillow): it generates the icon from
+`assets/MomentOrganizer-logo.png`, builds the 64-bit and 32-bit exes
+(with the architecture manifests, stripped), builds the combined
+installer, prints `file`/`sha256sum` for all three, and uploads them
+as the `moment-organizer-unsigned` workflow artifact. It runs on
+manual dispatch and on `v*` tags, and deliberately does not create a
+GitHub release. The SignPath signing step in the same workflow stays
+disabled until SignPath Foundation approves the project
+(see [SIGNPATH.md](SIGNPATH.md)).
